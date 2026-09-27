@@ -59,6 +59,60 @@ Live at **`https://todo.<your-tailnet>.ts.net`** (tailnet-only). Open it on both
 - **Who's on it** gained **Grophie** (warm cedar) and **Either** (neutral), alongside Soph
   and Grant.
 
+## Recurring tasks (latest)
+- Any task can be made **recurring** from the editor: "Make this a recurring task", then
+  pick an interval (every N days/weeks/months) and a trigger:
+  - **After I mark it Done** — the clock starts the moment the task lands in **Done**; once
+    the interval elapses it pops back into **To Do** on its own.
+  - **On a fixed schedule** — ticks on its own timer regardless of column, and will yank the
+    task back to **To Do** even mid-Progress/Review if the interval has elapsed.
+- An evergreen **🔁 every N days** badge shows on the card.
+- **Monthly recurrence locks to a real calendar date.** Pick "month(s)" and a day-of-month
+  input appears ("on day ___") — e.g. rent due on the 1st comes back on the 1st every month,
+  not a drifting 30-day approximation. Shorter months clamp to their last day (day 31 in
+  February lands on the 28th/29th) and then resume day 31 once a long month comes around.
+- The check runs **server-side** (`server.js`, `applyRecurrence`) — on every `GET /api/tasks`
+  and on a 60-second background sweep — so a recurring task resets even if no phone has the
+  board open, as long as the container is running. If the laptop was asleep and misses
+  several cycles, "fixed" mode catches up to the current time in one jump instead of firing
+  once per missed interval.
+
+## Aesthetic & functional pass (latest)
+- **Fixed a real contrast bug:** the "No one yet" who's-on-it chip was rendering white text
+  with no background when selected — unreadable. It now gets a neutral ink-soft background
+  like every other chip.
+- **Deleting a task no longer needs a blocking confirm.** It deletes immediately but shows a
+  6-second **"Deleted '…' — Undo"** toast, so a stray tap on the ✕ (always visible on touch)
+  or the `Delete` key is forgiving without adding friction to the common case.
+- **Manual drag-to-reorder.** New **"Manual (drag to reorder)"** sort mode — in that mode,
+  dropping a card directly on another one slots it above/below (a hairline shows where it'll
+  land); dropping in open column space still sends it to the bottom. Other sort modes are
+  unaffected. The hand-arranged order is per-task (`order` field) and syncs across devices
+  like everything else.
+- **Installable to the home screen.** Added a web app manifest + a small evergreen/checkmark
+  icon (`/manifest.webmanifest`, `/icon.svg`, served inline from `server.js` — no new files
+  in the Docker build) plus Apple meta tags, so "Add to Home Screen" gets a real icon and
+  opens standalone instead of as a bookmarked tab. (No service worker/offline app-shell —
+  intentionally skipped, since this file changes often and a stale cached copy would be a
+  worse failure mode than the existing localStorage fallback.)
+- **Automatic daily backups** — the server snapshots `tasks.json` into `/data/backups/` once
+  per calendar day (piggybacking on the existing 60-second sweep), keeping the last 14 days.
+  Plus a manual **⇓ export** chip on the category rail that downloads the current board as a
+  JSON file on demand.
+- **Checklists inside notes.** A notes line starting `- [ ] ` (or `+ add checklist item`
+  below the notes field) renders as a tappable checkbox on the card instead of plain text,
+  with a "2/5 done" progress line. Plain free-text notes are untouched — it's the same
+  `notes` string, just parsed a bit smarter.
+- **Recur badge recolored** from teal to evergreen — teal was also Finance's default
+  category color, so a recurring Finance task had two teal badges sitting side by side.
+- **Empty columns got some personality** — "Board's bare — pin something up", "Nothing's
+  cooking right now", etc., instead of one generic "Drop a task here" for every column.
+- **Dark mode.** A ☾ toggle in the masthead switches to a dark-paper palette (same riso ink
+  accents), remembers your choice, and defaults to your OS's light/dark preference on first
+  visit.
+- **A small flourish on completion** — dragging or arrow-shifting a card into Done now gets
+  a brief green pulse and a checkmark stamp, instead of just silently re-rendering.
+
 ## Two things worth knowing
 - **Reachable only while the laptop is awake and on the tailnet** (lid-closed sleep =
   offline) — inherent to running on this machine.

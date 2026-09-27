@@ -4,6 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Riso Board — Kanban</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/icon.svg" />
+<meta name="theme-color" content="#243528" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Grophie's To-Do" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,500..900,0..100,0..1&family=Grand+Hotel&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -14,6 +21,7 @@
     --card:    #F7F5EE;   /* warm card paper  */
     --ink:     #1B1A17;   /* near-black ink   */
     --ink-soft:#6C6A60;
+    --field-bg:#fff;      /* text inputs, selects — swapped for dark mode */
 
     /* the inn signboard up top */
     --evergreen: #243528;  /* deep PNW fir   */
@@ -45,6 +53,17 @@
     --shadow-lift: 0 14px 28px rgba(27,26,23,.28), 3px 4px 0 rgba(27,26,23,.18);
     font-synthesis: none;
   }
+
+  /* evening board — same inks/riso colors, dark paper. Toggled via the
+     masthead's ☾ button; the palette above stays the single source of truth. */
+  :root[data-theme="dark"] {
+    --board:    #1C1E1A;
+    --card:     #262922;
+    --ink:      #ECE8DD;
+    --ink-soft: #9C988A;
+    --field-bg: #2F322A;
+  }
+  :root[data-theme="dark"] body::before { opacity: .18; mix-blend-mode: overlay; }
 
   * { box-sizing: border-box; }
 
@@ -97,6 +116,23 @@
     border-radius: 4px;
     pointer-events: none;
   }
+
+  .theme-toggle {
+    position: absolute;
+    top: 22px; right: clamp(18px, 5vw, 64px);
+    z-index: 1;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(242,231,206,.4);
+    background: rgba(0,0,0,.15);
+    color: var(--sign-cream);
+    font-size: 15px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background-color .12s ease, transform .12s ease;
+  }
+  .theme-toggle:hover { background: rgba(224,162,75,.3); transform: rotate(-8deg); }
+  .theme-toggle:focus-visible { outline: 2.5px solid var(--lantern); outline-offset: 2px; }
 
   .masthead-row {
     display: flex;
@@ -186,8 +222,8 @@
   .chip[aria-pressed="true"] .dot { background: #fff; }
   .chip.clear { margin-left: auto; border-style: dotted; color: var(--ink-soft); }
   .chip.clear:hover { color: var(--ink); }
-  .chip.edit-cats { border-style: dashed; color: var(--ink-soft); }
-  .chip.edit-cats:hover { color: var(--ink); transform: translateY(-2px) rotate(-1deg); }
+  .chip.ghost-action { border-style: dashed; color: var(--ink-soft); }
+  .chip.ghost-action:hover { color: var(--ink); transform: translateY(-2px) rotate(-1deg); }
 
   /* who-filter rail sits just under the category rail */
   .filters.who-filters { padding-top: 12px; padding-bottom: 14px; border-bottom: 1px dashed rgba(27,26,23,.3); }
@@ -343,6 +379,34 @@
   .card:hover { transform: rotate(0deg) translateY(-3px); box-shadow: var(--shadow-lift); }
   .card:focus-within { outline: 2.5px solid var(--ink); outline-offset: 2px; }
   .card.dragging { opacity: .55; transform: rotate(0); box-shadow: var(--shadow-lift); }
+  /* manual-sort drop indicators — a hairline where the dragged card would land */
+  .card.drop-before { box-shadow: 0 -3px 0 0 var(--ink), var(--shadow-pin); }
+  .card.drop-after  { box-shadow: 0 3px 0 0 var(--ink), var(--shadow-pin); }
+
+  /* a one-shot flourish the moment a card lands in Done */
+  .card.just-completed { animation: drop-in .4s cubic-bezier(.2,.9,.3,1.2) both, complete-pulse .6s ease-out; }
+  .card.just-completed::after {
+    content: "✓";
+    position: absolute;
+    top: 6px; right: 8px;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--riso-green);
+    opacity: 0;
+    animation: check-pop .7s ease-out;
+    pointer-events: none;
+  }
+  @keyframes complete-pulse {
+    0%   { box-shadow: var(--shadow-pin); }
+    30%  { box-shadow: 0 0 0 6px color-mix(in srgb, var(--riso-green) 35%, transparent), var(--shadow-lift); }
+    100% { box-shadow: var(--shadow-pin); }
+  }
+  @keyframes check-pop {
+    0%   { opacity: 0; transform: scale(.4) rotate(-15deg); }
+    35%  { opacity: 1; transform: scale(1.15) rotate(4deg); }
+    60%  { opacity: 1; transform: scale(1) rotate(0); }
+    100% { opacity: 0; transform: scale(1) rotate(0); }
+  }
 
   .card-top {
     display: flex;
@@ -408,6 +472,26 @@
   .due.overdue { color: var(--riso-red); border-color: var(--riso-red); background: color-mix(in srgb, var(--riso-red) 9%, transparent); }
   .due.soon    { color: var(--riso-orange); border-color: var(--riso-orange); }
 
+  /* recurring-task pill */
+  .recur-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 9px;
+    margin-left: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    /* evergreen, not a riso palette color — so it never collides visually
+       with whatever hue the task's own category stamp happens to be wearing */
+    color: var(--evergreen);
+    border: 1.4px solid var(--evergreen);
+    background: color-mix(in srgb, var(--evergreen) 9%, transparent);
+    padding: 2px 9px;
+    border-radius: 40px;
+    white-space: nowrap;
+  }
+
   /* notes on the card — collapsed to a couple of lines by default so every
      card stays the same height; a per-card toggle expands them in place */
   .notes-block {
@@ -423,6 +507,7 @@
     word-break: break-word;
   }
   .notes-block .notes-body::before { content: "🗒 "; font-style: normal; }
+  .notes-block .notes-body.checklist::before { content: none; } /* folded into .check-progress instead */
   /* collapsed: clamp to two lines with an ellipsis */
   .notes-block:not(.expanded) .notes-body {
     display: -webkit-box;
@@ -430,6 +515,19 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+
+  /* checklist-style notes — a line like "- [ ] milk" renders as a checkbox */
+  .check-progress { font-style: normal; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-style: normal;
+    cursor: pointer;
+  }
+  .check-item input[type="checkbox"] { flex: none; margin-top: 2px; accent-color: var(--ink); cursor: pointer; }
+  .check-item span.done { text-decoration: line-through; opacity: .65; }
+  .notes-line { font-style: italic; }
   .notes-toggle {
     margin-top: 5px;
     font-family: inherit;
@@ -533,11 +631,27 @@
     padding: 11px 12px;
     border: 1.5px solid var(--ink);
     border-radius: 3px;
-    background: #fff;
+    background: var(--field-bg);
     color: var(--ink);
     resize: vertical;
   }
   #task-notes { line-height: 1.5; }
+  .notes-add-item {
+    display: block;
+    margin-top: 6px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    padding: 2px 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .notes-add-item:hover { color: var(--riso-blue); }
+  .notes-add-item:focus-visible { outline: 2.5px solid var(--riso-blue); outline-offset: 2px; }
   #task-text:focus, #task-notes:focus, .chip:focus-visible, .icon-btn:focus-visible, .add-btn:focus-visible { outline: 2.5px solid var(--riso-blue); outline-offset: 2px; }
   .cat-grid { display: flex; flex-wrap: wrap; gap: 8px; }
   .dialog-foot { display: flex; gap: 10px; margin-top: 24px; }
@@ -562,10 +676,54 @@
     padding: 10px 12px;
     border: 1.5px solid var(--ink);
     border-radius: 3px;
-    background: #fff;
+    background: var(--field-bg);
     color: var(--ink);
   }
   #task-due:focus { outline: 2.5px solid var(--riso-blue); outline-offset: 2px; }
+
+  /* ---------- repeat / recurrence controls ---------- */
+  .recur-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .recur-toggle input { width: 16px; height: 16px; accent-color: var(--ink); cursor: pointer; }
+  .recur-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1.4px dashed rgba(27,26,23,.3);
+    border-radius: 3px;
+  }
+  .recur-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+  .recur-line label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .recur-line input[type="radio"] { accent-color: var(--ink); cursor: pointer; }
+  #task-recur-amount, #task-recur-day {
+    width: 56px;
+    font-family: "Spline Sans Mono", monospace;
+    font-size: 15px;
+    padding: 7px 8px;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+  }
+  #task-recur-unit {
+    font-family: "Spline Sans Mono", monospace;
+    font-size: 14px;
+    padding: 7px 9px;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  #task-recur-amount:focus, #task-recur-unit:focus, #task-recur-day:focus { outline: 2.5px solid var(--riso-blue); outline-offset: 2px; }
+  .recur-fields[hidden] { display: none; }
 
   /* ---------- category manager ---------- */
   .cat-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
@@ -574,7 +732,7 @@
     border: 1.5px solid var(--ink);
     border-radius: 3px;
     padding: 7px 8px 7px 10px;
-    background: #fff;
+    background: var(--field-bg);
   }
   .cat-row .swatch-btn {
     flex: none;
@@ -596,7 +754,7 @@
     background: transparent;
     color: var(--ink);
   }
-  .cat-row .cat-row-name:focus { outline: none; border-color: var(--riso-blue); background: #fff; }
+  .cat-row .cat-row-name:focus { outline: none; border-color: var(--riso-blue); background: var(--field-bg); }
   .cat-row .cat-count { font-size: 11px; color: var(--ink-soft); white-space: nowrap; }
   .cat-row .cat-row-del {
     flex: none;
@@ -617,7 +775,7 @@
     padding: 10px 12px;
     border: 1.5px solid var(--ink);
     border-radius: 3px;
-    background: #fff; color: var(--ink);
+    background: var(--field-bg); color: var(--ink);
   }
   #cat-name:focus { outline: 2.5px solid var(--riso-blue); outline-offset: 2px; }
   .swatches { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -627,6 +785,46 @@
   }
   .swatches .swatch-btn[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
   .cat-add .btn-primary { flex: 0 0 auto; }
+
+  /* ---------- toast (delete-undo, etc.) ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px 12px 18px;
+    background: var(--ink);
+    color: var(--card);
+    border-radius: 40px;
+    box-shadow: var(--shadow-lift);
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 500;
+    animation: toast-in .25s ease both;
+  }
+  .toast[hidden] { display: none; }
+  .toast button {
+    font-family: "Fraunces", Georgia, serif;
+    font-optical-sizing: auto;
+    font-variation-settings: "SOFT" 70;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--lantern);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 2px 0;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .toast button:hover { color: var(--card); }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
 
   @keyframes drop-in {
     from { opacity: 0; transform: translateY(-10px) rotate(0); }
@@ -675,6 +873,7 @@
 </head>
 <body>
   <header class="masthead">
+    <button class="theme-toggle" id="theme-toggle" type="button" title="Toggle dark mode" aria-label="Switch to dark mode">&#127769;</button>
     <div class="masthead-row">
       <div class="wordmark">
         <h1>Grophie's To&#8209;Do</h1>
@@ -695,6 +894,7 @@
       <span class="rail-label">Sort</span>
       <select id="sort" aria-label="Sort tasks">
         <option value="added">Date added</option>
+        <option value="manual">Manual (drag to reorder)</option>
         <option value="due">Due date</option>
         <option value="alpha">A → Z</option>
       </select>
@@ -704,7 +904,8 @@
   <nav class="filters" id="filters" aria-label="Filter by category">
     <span class="rail-label">Category</span>
     <!-- chips injected -->
-    <button class="chip edit-cats" id="edit-cats" type="button">&#9998; edit</button>
+    <button class="chip ghost-action" id="edit-cats" type="button">&#9998; edit</button>
+    <button class="chip ghost-action" id="export-board" type="button">&#8659; export</button>
     <button class="chip clear" id="clear-filters" type="button">show all</button>
   </nav>
 
@@ -738,8 +939,32 @@
       <label class="field-label" for="task-due">Due date <span class="opt">— optional, leave blank for none</span></label>
       <input id="task-due" type="date" />
 
-      <label class="field-label" for="task-notes">Notes</label>
+      <span class="field-label">Repeat <span class="opt">— optional</span></span>
+      <label class="recur-toggle"><input type="checkbox" id="task-recur-on" /> Make this a recurring task</label>
+      <div class="recur-fields" id="recur-fields" hidden>
+        <div class="recur-line">
+          every
+          <input id="task-recur-amount" type="number" inputmode="numeric" min="1" max="365" value="1" />
+          <select id="task-recur-unit" aria-label="Repeat unit">
+            <option value="days">day(s)</option>
+            <option value="weeks">week(s)</option>
+            <option value="months">month(s)</option>
+          </select>
+        </div>
+        <div class="recur-line" id="recur-day-line" hidden>
+          on day
+          <input id="task-recur-day" type="number" inputmode="numeric" min="1" max="31" value="1" />
+          <span class="opt">of the month — lands on the last day if a month's shorter</span>
+        </div>
+        <div class="recur-line">
+          <label><input type="radio" name="recur-mode" value="done" checked /> after I mark it Done</label>
+          <label><input type="radio" name="recur-mode" value="fixed" /> on a fixed schedule</label>
+        </div>
+      </div>
+
+      <label class="field-label" for="task-notes">Notes <span class="opt">— tip: a line starting "- [ ] " becomes a checkable item</span></label>
       <textarea id="task-notes" rows="5" placeholder="Add a list or details — milk, eggs, bread…"></textarea>
+      <button type="button" class="notes-add-item" id="add-checklist-item">+ add checklist item</button>
 
       <div class="dialog-foot">
         <button class="btn-primary" id="save-btn" type="submit" value="save">Add to board</button>
@@ -765,9 +990,39 @@
     </div>
   </dialog>
 
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-msg"></span>
+    <button type="button" id="toast-undo" hidden>Undo</button>
+  </div>
+
 <script>
 (() => {
   "use strict";
+
+  // ---- dark mode — applied first, before anything else runs, so the page
+  // never flashes the wrong theme on load ----
+  const THEME_KEY = "riso-board-theme";
+  function loadTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === "dark" || saved === "light") return saved;
+    } catch (e) {}
+    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  let theme = loadTheme();
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", theme);
+    const btn = document.getElementById("theme-toggle");
+    if (!btn) return;
+    btn.textContent = theme === "dark" ? "☀" : "\u{1F319}"; // ☀ / 🌙
+    btn.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  }
+  applyTheme();
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    theme = theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    applyTheme();
+  });
 
   // category palette — the colors a category (filter) can wear
   const PALETTE = [
@@ -788,10 +1043,10 @@
   ];
 
   const COLUMNS = [
-    { id: "todo",     name: "To Do",       accent: "var(--ink)" },
-    { id: "progress", name: "In Progress", accent: "var(--riso-blue)" },
-    { id: "review",   name: "Review",      accent: "var(--riso-purple)" },
-    { id: "done",     name: "Done",        accent: "var(--riso-green)" },
+    { id: "todo",     name: "To Do",       accent: "var(--ink)",         empty: "Board's bare — pin something up" },
+    { id: "progress", name: "In Progress", accent: "var(--riso-blue)",   empty: "Nothing's cooking right now" },
+    { id: "review",   name: "Review",      accent: "var(--riso-purple)", empty: "Nothing waiting on a second look" },
+    { id: "done",     name: "Done",        accent: "var(--riso-green)",  empty: "Nothing wrapped up yet" },
   ];
 
   // who's on it — assignee tags
@@ -822,8 +1077,9 @@
   let activeFilters = new Set();   // category filter — empty = all categories
   let activeWho = new Set();       // who filter — empty = anyone
   let searchQuery = "";            // lower-cased free-text search
-  let sortMode = "added";          // "added" | "due" | "alpha"
+  let sortMode = "added";          // "added" | "manual" | "due" | "alpha"
   let dragId = null;
+  let justCompletedId = null;      // one-shot: which card gets the "✓" flourish on its next render
   let dirty = false;               // local edits not yet confirmed saved to server
   let saveTimer = null;
   const expandedNotes = new Set(); // task ids whose notes are expanded (UI-only, not saved)
@@ -970,6 +1226,118 @@
     return { label, overdue: days < 0, soon: days >= 0 && days <= 2, cls };
   }
 
+  // ---------- recurrence ----------
+  // the actual flip back to "todo" happens server-side (so it fires even with
+  // no tab open); this mirrors that math for display, and for seeding
+  // completedAt/anchorAt when a task moves or a recurring rule is (re)saved,
+  // so the server has something correct to check against.
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const RECUR_UNIT_LABEL = { days: "day", weeks: "week", months: "month" };
+
+  // step a timestamp forward by calendar months, landing on `day` (clamped to
+  // the target month's last day) — this is what makes "every month" mean the
+  // *same date* each time instead of drifting like a flat 30-day add would.
+  function addCalendarMonths(fromMs, months, day) {
+    const d = new Date(fromMs);
+    const useDay = day || d.getDate();
+    d.setDate(1); // park on the 1st first so setMonth can't skip a month on overflow
+    d.setMonth(d.getMonth() + months);
+    const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(useDay, daysInMonth));
+    return d.getTime();
+  }
+
+  // for a brand-new "fixed schedule, monthly on day D" rule: anchor it one
+  // cycle *before* the first real occurrence, so the server's sweep lands on
+  // day D this month (if it hasn't passed yet) or next month — not a full
+  // cycle away just because "today" isn't day D.
+  function seedMonthlyAnchor(day, amount) {
+    const first = new Date();
+    first.setHours(0, 0, 0, 0);
+    const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    first.setDate(Math.min(day, daysInMonth));
+    if (first.getTime() < Date.now()) {
+      first.setDate(1);
+      first.setMonth(first.getMonth() + 1);
+      const daysNext = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+      first.setDate(Math.min(day, daysNext));
+    }
+    return addCalendarMonths(first.getTime(), -amount, day);
+  }
+
+  function ordinal(n) {
+    const s = ["th", "st", "nd", "rd"], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+
+  function recurLabel(recur) {
+    if (recur.unit === "months" && recur.day) {
+      const suffix = `on the ${ordinal(recur.day)}`;
+      return recur.amount === 1 ? `monthly ${suffix}` : `every ${recur.amount} months ${suffix}`;
+    }
+    const unit = RECUR_UNIT_LABEL[recur.unit] || recur.unit;
+    return `every ${recur.amount} ${unit}${recur.amount === 1 ? "" : "s"}`;
+  }
+
+  // the manual-order value that puts a task at the bottom of a column's
+  // hand-arranged list (falls back sensibly even for tasks that never set one)
+  function endOfColumnOrder(colId, excludeId) {
+    const inCol = tasks.filter(t => t.column === colId && t.id !== excludeId);
+    if (!inCol.length) return now();
+    return Math.max(...inCol.map(t => (t.order ?? t.createdAt ?? 0))) + 1;
+  }
+
+  // move a task into (or out of) a column, keeping recurrence + manual-order
+  // bookkeeping in sync — it always lands at the bottom of its new column
+  function applyColumn(t, colId) {
+    t.order = endOfColumnOrder(colId, t.id);
+    t.column = colId;
+    if (colId === "done") t.completedAt = now();
+    else if (t.completedAt) t.completedAt = 0;
+  }
+
+  // splice a dragged task into a specific spot in another task's column —
+  // only meaningful in "manual" sort mode, where drag position is honored
+  function reorderWithin(dragId, targetId, before) {
+    if (dragId === targetId) return;
+    const dragged = tasks.find(t => t.id === dragId);
+    const target = tasks.find(t => t.id === targetId);
+    if (!dragged || !target) return;
+    const col = target.column;
+    dragged.column = col;
+    if (col === "done") dragged.completedAt = now();
+    else if (dragged.completedAt) dragged.completedAt = 0;
+    const list = sortTasks(tasks.filter(t => t.column === col && t.id !== dragged.id));
+    const idx = list.findIndex(t => t.id === target.id);
+    list.splice(before ? idx : idx + 1, 0, dragged);
+    list.forEach((t, i) => { t.order = i; });
+    save(); renderCards(); focusCard(dragId);
+  }
+
+  // ---------- toast (undo, etc.) ----------
+  const toastEl = document.getElementById("toast");
+  const toastMsg = document.getElementById("toast-msg");
+  const toastUndoBtn = document.getElementById("toast-undo");
+  let toastTimer = null;
+  let undoAction = null; // the fn a visible "Undo" button would run, or null
+
+  function showToast(message, onUndo) {
+    clearTimeout(toastTimer);
+    toastMsg.textContent = message;
+    undoAction = onUndo || null;
+    toastUndoBtn.hidden = !onUndo;
+    toastEl.hidden = false;
+    toastTimer = setTimeout(hideToast, 6000);
+  }
+  function hideToast() {
+    toastEl.hidden = true;
+    undoAction = null;
+  }
+  toastUndoBtn.addEventListener("click", () => {
+    if (undoAction) undoAction();
+    hideToast();
+  });
+
   // ---------- render ----------
   const boardEl = document.getElementById("board");
   const filtersEl = document.getElementById("filters");
@@ -983,7 +1351,7 @@
   function buildFilters() {
     // drop stale filters for categories that no longer exist
     for (const name of [...activeFilters]) if (!categories.some(c => c.name === name)) activeFilters.delete(name);
-    filtersEl.querySelectorAll(".chip:not(.clear):not(.edit-cats)").forEach(c => c.remove());
+    filtersEl.querySelectorAll(".chip:not(.clear):not(.ghost-action)").forEach(c => c.remove());
     for (const cat of categories) {
       const chip = document.createElement("button");
       chip.type = "button";
@@ -1022,8 +1390,22 @@
     activeWho.clear();
     searchQuery = "";
     searchInput.value = "";
-    document.querySelectorAll(".filters .chip:not(.clear):not(.edit-cats)").forEach(c => c.setAttribute("aria-pressed", "false"));
+    document.querySelectorAll(".filters .chip:not(.clear):not(.ghost-action)").forEach(c => c.setAttribute("aria-pressed", "false"));
     applyFilters();
+  });
+
+  // manual backup: dump the whole board (already in memory, already synced) to a file
+  document.getElementById("export-board").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify({ tasks, categories }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `grophies-todo-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("Board exported");
   });
 
   searchInput.addEventListener("input", () => {
@@ -1057,6 +1439,10 @@
         if (dy) return 1;
         return (x.createdAt || 0) - (y.createdAt || 0);
       });
+    } else if (sortMode === "manual") {
+      // hand-arranged order — falls back to date added for tasks that have
+      // never been dragged (e.g. anything created before this existed)
+      a.sort((x, y) => (x.order ?? x.createdAt ?? 0) - (y.order ?? y.createdAt ?? 0));
     } else {
       a.sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0));
     }
@@ -1110,12 +1496,77 @@
       if (shown.length === 0) {
         const hint = document.createElement("div");
         hint.className = "empty-hint";
-        hint.textContent = items.length ? "Nothing matches the filter" : "Drop a task here";
+        hint.textContent = items.length ? "Nothing matches the filter" : col.empty;
         stack.appendChild(hint);
       }
     }
     updateCounts();
     updateNoteToggles();
+  }
+
+  // ---------- notes checklists ----------
+  // a line like "- [ ] milk" (or "- [x] milk") renders as a checkbox instead
+  // of plain text — no schema change, notes stays one string, so old
+  // free-form notes keep working exactly as before
+  const CHECK_LINE = /^(\s*-\s*\[)([ xX])(\]\s*)(.*)$/;
+
+  function checklistStats(notes) {
+    let total = 0, done = 0;
+    for (const line of (notes || "").split("\n")) {
+      const m = line.match(CHECK_LINE);
+      if (m) { total++; if (/x/i.test(m[2])) done++; }
+    }
+    return total ? { done, total } : null;
+  }
+
+  // flip one checklist line's [ ]/[x] in place and persist
+  function toggleChecklistLine(tid, lineIndex, checked) {
+    const t = tasks.find((x) => x.id === tid);
+    if (!t || !t.notes) return;
+    const lines = t.notes.split("\n");
+    const m = lines[lineIndex] && lines[lineIndex].match(CHECK_LINE);
+    if (!m) return;
+    lines[lineIndex] = m[1] + (checked ? "x" : " ") + m[3] + m[4];
+    t.notes = lines.join("\n");
+    save(); renderCards();
+  }
+
+  // build a card's notes body: checklist lines become checkboxes, everything
+  // else renders as a plain line, in their original order
+  function renderNotesBody(bodyEl, tid, notes) {
+    bodyEl.innerHTML = "";
+    const stats = checklistStats(notes);
+    bodyEl.classList.toggle("checklist", !!stats); // suppress the plain-notes 🗒 prefix; folded into the progress line instead
+    if (stats) {
+      const progress = document.createElement("div");
+      progress.className = "check-progress";
+      progress.textContent = `🗒 ${stats.done}/${stats.total} done`;
+      bodyEl.appendChild(progress);
+    }
+    notes.split("\n").forEach((line, i) => {
+      const m = line.match(CHECK_LINE);
+      if (m) {
+        const row = document.createElement("label");
+        row.className = "check-item";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = /x/i.test(m[2]);
+        cb.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleChecklistLine(tid, i, cb.checked);
+        });
+        const span = document.createElement("span");
+        span.textContent = m[4];
+        if (cb.checked) span.classList.add("done");
+        row.append(cb, span);
+        bodyEl.appendChild(row);
+      } else if (line.trim()) {
+        const div = document.createElement("div");
+        div.className = "notes-line";
+        div.textContent = line;
+        bodyEl.appendChild(div);
+      }
+    });
   }
 
   // show the "more/less" toggle only when the notes are long enough to be clamped
@@ -1132,6 +1583,7 @@
     const idx = COLUMNS.findIndex(c => c.id === t.column);
     const el = document.createElement("article");
     el.className = "card" + (visible(t) ? "" : " hidden");
+    if (t.id === justCompletedId) { el.classList.add("just-completed"); justCompletedId = null; }
     el.draggable = true;
     el.dataset.id = t.id;
     el.style.setProperty("--c", catColor(t.category));
@@ -1141,13 +1593,17 @@
     const noteHint = (t.notes && t.notes.trim()) ? ", has notes" : "";
     const due = dueInfo(t);
     const dueHint = due ? `, due ${due.label}${due.overdue ? " (overdue)" : ""}` : "";
+    const recurHint = t.recur ? `, repeats ${recurLabel(t.recur)}` : "";
     el.setAttribute("aria-label",
-      `${t.text} — ${t.category}${t.who ? ", " + t.who : ""}, in ${COLUMNS[idx].name}${dueHint}${noteHint}. Open to edit.`);
+      `${t.text} — ${t.category}${t.who ? ", " + t.who : ""}, in ${COLUMNS[idx].name}${dueHint}${recurHint}${noteHint}. Open to edit.`);
 
     const whoBadge = WHO[t.who]
       ? `<span class="who" style="--w:${WHO[t.who]}">${t.who}</span>` : "";
     const dueBadge = due
       ? `<span class="due ${t.column === "done" ? "" : due.cls}">${due.label}</span>` : "";
+    const recurBadge = t.recur
+      ? `<span class="recur-badge" title="${t.recur.mode === "fixed" ? "Repeats on a fixed schedule" : "Repeats after being marked Done"}">&#8635; ${recurLabel(t.recur)}</span>`
+      : "";
 
     el.innerHTML = `
       <div class="card-top">
@@ -1155,7 +1611,7 @@
         ${whoBadge}
       </div>
       <div class="text"></div>
-      ${dueBadge}
+      ${dueBadge}${recurBadge}
       <div class="notes-block" hidden>
         <div class="notes-body"></div>
         <button class="notes-toggle" type="button" hidden></button>
@@ -1172,7 +1628,7 @@
       const body = block.querySelector(".notes-body");
       const toggle = block.querySelector(".notes-toggle");
       block.hidden = false;
-      body.textContent = t.notes.trim();
+      renderNotesBody(body, t.id, t.notes.trim());
       const setLabel = (exp) => { toggle.textContent = exp ? "▴ less" : "▾ more"; };
       block.classList.toggle("expanded", expandedNotes.has(t.id));
       setLabel(expandedNotes.has(t.id));
@@ -1187,7 +1643,32 @@
     }
 
     el.addEventListener("dragstart", () => { dragId = t.id; el.classList.add("dragging"); });
-    el.addEventListener("dragend", () => { dragId = null; el.classList.remove("dragging"); });
+    el.addEventListener("dragend", () => {
+      dragId = null;
+      el.classList.remove("dragging");
+      boardEl.querySelectorAll(".drop-before, .drop-after")
+        .forEach((c) => c.classList.remove("drop-before", "drop-after"));
+    });
+
+    // manual sort only: dropping directly on a card slots the dragged task
+    // in above/below it, instead of just dumping it at the column's mercy
+    el.addEventListener("dragover", (e) => {
+      if (sortMode !== "manual" || !dragId || dragId === t.id) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const before = (e.clientY - el.getBoundingClientRect().top) < el.offsetHeight / 2;
+      el.classList.toggle("drop-before", before);
+      el.classList.toggle("drop-after", !before);
+    });
+    el.addEventListener("dragleave", () => el.classList.remove("drop-before", "drop-after"));
+    el.addEventListener("drop", (e) => {
+      if (sortMode !== "manual" || !dragId || dragId === t.id) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const before = (e.clientY - el.getBoundingClientRect().top) < el.offsetHeight / 2;
+      el.classList.remove("drop-before", "drop-after");
+      reorderWithin(dragId, t.id, before);
+    });
 
     // clicking the card body (not the action buttons) opens the editor
     el.addEventListener("click", (e) => {
@@ -1231,7 +1712,8 @@
   function moveTo(tid, colId) {
     const t = tasks.find(x => x.id === tid);
     if (!t || t.column === colId) return;
-    t.column = colId;
+    if (colId === "done") justCompletedId = tid;
+    applyColumn(t, colId);
     save(); renderCards(); focusCard(tid);
   }
   function shift(tid, dir) {
@@ -1240,12 +1722,21 @@
     const i = COLUMNS.findIndex(c => c.id === t.column);
     const ni = i + dir;
     if (ni < 0 || ni >= COLUMNS.length) return;
-    t.column = COLUMNS[ni].id;
+    if (COLUMNS[ni].id === "done") justCompletedId = tid;
+    applyColumn(t, COLUMNS[ni].id);
     save(); renderCards(); focusCard(tid);
   }
   function removeTask(tid) {
-    tasks = tasks.filter(x => x.id !== tid);
+    const i = tasks.findIndex(x => x.id === tid);
+    if (i === -1) return;
+    const [removed] = tasks.splice(i, 1);
     save(); renderCards();
+    // a beat to undo instead of a blocking confirm — cheaper for the common
+    // case (finished, meant to delete) and still forgiving of a stray tap
+    showToast(`Deleted "${removed.text}"`, () => {
+      tasks.splice(Math.min(i, tasks.length), 0, removed);
+      save(); renderCards(); focusCard(removed.id);
+    });
   }
   function focusCard(tid) {
     const el = boardEl.querySelector(`.card[data-id="${tid}"]`);
@@ -1259,6 +1750,12 @@
   const taskText = document.getElementById("task-text");
   const taskNotes = document.getElementById("task-notes");
   const taskDue = document.getElementById("task-due");
+  const recurOn = document.getElementById("task-recur-on");
+  const recurFields = document.getElementById("recur-fields");
+  const recurAmount = document.getElementById("task-recur-amount");
+  const recurUnit = document.getElementById("task-recur-unit");
+  const recurDayLine = document.getElementById("recur-day-line");
+  const recurDay = document.getElementById("task-recur-day");
   const form = document.getElementById("task-form");
   const deleteBtn = document.getElementById("delete-btn");
   const saveBtn = document.getElementById("save-btn");
@@ -1278,7 +1775,10 @@
       chip.type = "button";
       chip.className = "chip";
       chip.dataset.value = name;
-      if (color) chip.style.setProperty("--c", color);
+      // always set --c, even for the colorless "none" chip — otherwise its
+      // pressed state (white text via .chip[aria-pressed] rule) has no
+      // background to sit on and reads as white-on-white
+      chip.style.setProperty("--c", color || "var(--ink-soft)");
       chip.innerHTML = (color ? `<span class="dot"></span>` : "") + (name || noneLabel);
       chip.addEventListener("click", () => onPick(name));
       grid.appendChild(chip);
@@ -1313,6 +1813,15 @@
     taskText.value = t ? t.text : "";
     taskNotes.value = t ? (t.notes || "") : "";
     taskDue.value = t ? (t.due || "") : "";
+    const recur = t ? t.recur : null;
+    recurOn.checked = !!recur;
+    recurFields.hidden = !recur;
+    recurAmount.value = recur ? recur.amount : 1;
+    recurUnit.value = recur ? recur.unit : "days";
+    recurDayLine.hidden = recurUnit.value !== "months";
+    recurDay.value = (recur && recur.day) || new Date().getDate();
+    form.querySelectorAll('input[name="recur-mode"]')
+      .forEach((r) => { r.checked = r.value === (recur ? recur.mode : "done"); });
     dialogTitle.textContent = t ? "Edit task" : "New task";
     dialogSub.innerHTML = t
       ? `In <b>${COLUMNS.find(c => c.id === t.column).name}</b> — set a due date, jot notes, or pick who's on it.`
@@ -1325,6 +1834,16 @@
     taskText.focus();
   }
 
+  recurOn.addEventListener("change", () => { recurFields.hidden = !recurOn.checked; });
+  recurUnit.addEventListener("change", () => { recurDayLine.hidden = recurUnit.value !== "months"; });
+
+  document.getElementById("add-checklist-item").addEventListener("click", () => {
+    const sep = taskNotes.value && !taskNotes.value.endsWith("\n") ? "\n" : "";
+    taskNotes.value += `${sep}- [ ] `;
+    taskNotes.focus();
+    taskNotes.setSelectionRange(taskNotes.value.length, taskNotes.value.length);
+  });
+
   document.getElementById("open-add").addEventListener("click", () => openEditor(null));
   document.getElementById("cancel-btn").addEventListener("click", () => dialog.close());
   deleteBtn.addEventListener("click", () => {
@@ -1334,18 +1853,42 @@
 
   form.addEventListener("submit", (e) => {
     if (!taskText.value.trim()) { e.preventDefault(); return; }
+    const prev = editingId ? tasks.find(x => x.id === editingId) : null;
+    let recur = null;
+    if (recurOn.checked) {
+      const amount = Math.min(365, Math.max(1, Math.round(Number(recurAmount.value) || 1)));
+      const unit = recurUnit.value;
+      const mode = form.querySelector('input[name="recur-mode"]:checked').value;
+      recur = { amount, unit, mode };
+      if (unit === "months") recur.day = Math.min(31, Math.max(1, Math.round(Number(recurDay.value) || 1)));
+    }
+    // "fixed" mode needs a start point to count cycles from — keep the
+    // existing one across edits that don't change the schedule, otherwise
+    // (re)seed it: monthly-on-day-D gets a calendar-correct anchor, everything
+    // else just starts counting from now.
+    const sameFixedPlan = recur && prev && prev.recur && prev.recur.mode === "fixed" &&
+      prev.recur.unit === recur.unit && prev.anchorAt &&
+      (recur.unit !== "months" || prev.recur.day === recur.day);
+    let anchorAt = 0;
+    if (recur && recur.mode === "fixed") {
+      anchorAt = sameFixedPlan ? prev.anchorAt
+        : recur.unit === "months" ? seedMonthlyAnchor(recur.day, recur.amount)
+        : now();
+    }
     const fields = {
       text: taskText.value.trim(),
       category: chosenCat,
       who: chosenWho,
       due: taskDue.value || "",
       notes: taskNotes.value.trim(),
+      recur,
+      anchorAt,
     };
     if (editingId) {
       const t = tasks.find(x => x.id === editingId);
       if (t) Object.assign(t, fields);
     } else {
-      tasks.push({ id: id(), column: "todo", createdAt: now(), ...fields });
+      tasks.push({ id: id(), column: "todo", createdAt: now(), completedAt: 0, ...fields });
     }
     save(); renderCards();
     dialog.close();

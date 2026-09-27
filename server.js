@@ -14,6 +14,23 @@ const DATA_FILE = path.join(DATA_DIR, "tasks.json");
 const INDEX_FILE = path.join(__dirname, "index.html");
 const MAX_BODY = 1_000_000; // 1 MB cap on writes
 
+// PWA install support ("Add to Home Screen") — inline rather than extra files
+// on disk, so the Dockerfile's COPY list doesn't need to grow for two assets.
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#243528"/>
+  <circle cx="256" cy="256" r="180" fill="none" stroke="#F2E7CE" stroke-width="14" opacity="0.35"/>
+  <path d="M160 268 L226 334 L360 180" fill="none" stroke="#E0A24B" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
+const MANIFEST_JSON = JSON.stringify({
+  name: "Grophie's To-Do",
+  short_name: "To-Do",
+  start_url: "/",
+  display: "standalone",
+  background_color: "#E6E3D9",
+  theme_color: "#243528",
+  icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
+});
+
 // seeded once, on first run, when no data file exists yet
 const SEED = {
   categories: [
@@ -60,6 +77,22 @@ function writeTasks(obj) {
   fs.renameSync(tmp, DATA_FILE);
 }
 
+// a recurring task's repeat rule — { amount, unit, mode, day? } or null for a
+// one-off task. `day` (1-31) only applies to unit "months", e.g. "the 15th".
+function sanitizeRecur(r) {
+  if (!r || typeof r !== "object") return null;
+  const amount = Math.round(Number(r.amount));
+  if (!Number.isFinite(amount) || amount < 1 || amount > 365) return null;
+  if (!["days", "weeks", "months"].includes(r.unit)) return null;
+  if (!["done", "fixed"].includes(r.mode)) return null;
+  const out = { amount, unit: r.unit, mode: r.mode };
+  if (r.unit === "months") {
+    const day = Math.round(Number(r.day));
+    if (Number.isFinite(day) && day >= 1 && day <= 31) out.day = day;
+  }
+  return out;
+}
+
 function sanitize(body) {
   // accept only the shape we expect; ignore anything extra a client sends
   const out = [];
@@ -75,6 +108,15 @@ function sanitize(body) {
       due: String(t.due || "").slice(0, 20),         // "YYYY-MM-DD" or ""
       createdAt: Number(t.createdAt) || 0,
       notes: String(t.notes || "").slice(0, 20000),
+      recur: sanitizeRecur(t.recur),
+      completedAt: Number(t.completedAt) || 0,       // "done" mode: when it landed in Done
+      anchorAt: Number(t.anchorAt) || 0,             // "fixed" mode: last time it fired
+      // manual drag-order within a column; fall back to createdAt so an
+      // unset order still sorts sensibly instead of tying at 0 — note this
+      // must not use `|| ` for the fallback, since a real order of exactly 0
+      // (the top item in a reordered column) is falsy and would get
+      // silently overwritten by createdAt on every save
+      order: Number.isFinite(t.order) ? t.order : (Number(t.createdAt) || 0),
     });
   }
   const result = { tasks: out };
@@ -94,6 +136,62 @@ function sanitize(body) {
   return result;
 }
 
+// ---- recurring tasks ----
+// "done" mode: the clock starts when the task lands in Done, and it pops back
+// to To Do once the interval has elapsed since then.
+// "fixed" mode: the clock runs on its own schedule from anchorAt regardless of
+// column, so it can yank a task back to To Do even mid-progress.
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// step a timestamp forward by calendar months, landing on `day` (clamped to
+// the target month's last day) — this is what makes "every month" mean the
+// *same date* each time instead of drifting like a flat 30-day add would.
+function addCalendarMonths(fromMs, months, day) {
+  const d = new Date(fromMs);
+  const useDay = day || d.getDate();
+  d.setDate(1); // park on the 1st first so setMonth can't skip a month on overflow
+  d.setMonth(d.getMonth() + months);
+  const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(useDay, daysInMonth));
+  return d.getTime();
+}
+
+function nextOccurrence(fromMs, recur) {
+  if (recur.unit === "months") return addCalendarMonths(fromMs, recur.amount, recur.day);
+  const mult = { days: 1, weeks: 7 }[recur.unit];
+  return fromMs + recur.amount * mult * DAY_MS;
+}
+
+function applyRecurrence(data) {
+  const now = Date.now();
+  let changed = false;
+  for (const t of data.tasks) {
+    if (!t.recur) continue;
+
+    if (t.recur.mode === "done") {
+      if (t.column === "done" && t.completedAt && now >= nextOccurrence(t.completedAt, t.recur)) {
+        t.column = "todo";
+        t.completedAt = 0;
+        t.createdAt = now; // bump to the top of "date added" sort
+        changed = true;
+      }
+    } else { // "fixed"
+      let anchor = t.anchorAt || t.createdAt || now;
+      let fired = false;
+      let next = nextOccurrence(anchor, t.recur);
+      while (now >= next) { anchor = next; next = nextOccurrence(anchor, t.recur); fired = true; }
+      if (fired) {
+        t.anchorAt = anchor;
+        t.column = "todo";
+        t.completedAt = 0;
+        t.createdAt = now;
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
 function sendJson(res, code, obj) {
   const data = JSON.stringify(obj);
   res.writeHead(code, {
@@ -109,7 +207,9 @@ const server = http.createServer((req, res) => {
   // ---- API ----
   if (url === "/api/tasks") {
     if (req.method === "GET") {
-      return sendJson(res, 200, readTasks());
+      const data = readTasks();
+      if (applyRecurrence(data)) writeTasks(data);
+      return sendJson(res, 200, data);
     }
     if (req.method === "PUT" || req.method === "POST") {
       let body = "";
@@ -148,6 +248,16 @@ const server = http.createServer((req, res) => {
     });
   }
 
+  // ---- PWA install support ----
+  if ((req.method === "GET" || req.method === "HEAD") && url === "/icon.svg") {
+    res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" });
+    return res.end(req.method === "HEAD" ? undefined : ICON_SVG);
+  }
+  if ((req.method === "GET" || req.method === "HEAD") && url === "/manifest.webmanifest") {
+    res.writeHead(200, { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=86400" });
+    return res.end(req.method === "HEAD" ? undefined : MANIFEST_JSON);
+  }
+
   // basic health check for container tooling
   if (url === "/healthz") { res.writeHead(200); return res.end(req.method === "HEAD" ? undefined : "ok"); }
 
@@ -155,5 +265,39 @@ const server = http.createServer((req, res) => {
   res.end("Not found");
 });
 
+// ---- rolling daily backups ----
+// cheap insurance against a bad edit or a wiped volume: one snapshot per
+// calendar day, pruned to the last BACKUP_KEEP_DAYS. Piggybacks on the
+// recurrence sweep below so it runs even on a day nobody touches the board.
+const BACKUP_DIR = path.join(DATA_DIR, "backups");
+const BACKUP_KEEP_DAYS = 14;
+
+function backupOnce(data) {
+  try {
+    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    const stamp = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+    const file = path.join(BACKUP_DIR, `tasks-${stamp}.json`);
+    if (!fs.existsSync(file)) fs.writeFileSync(file, JSON.stringify(data, null, 2));
+    const files = fs.readdirSync(BACKUP_DIR).filter((f) => f.startsWith("tasks-")).sort();
+    while (files.length > BACKUP_KEEP_DAYS) fs.unlinkSync(path.join(BACKUP_DIR, files.shift()));
+  } catch (e) {
+    console.error("Backup failed:", e.message);
+  }
+}
+
+// background sweep so recurring tasks reset even when nobody has the board
+// open (a client's own poll also triggers a check, via the GET handler above)
+function sweepRecurrence() {
+  try {
+    const data = readTasks();
+    if (applyRecurrence(data)) writeTasks(data);
+    backupOnce(data);
+  } catch (e) {
+    console.error("Recurrence sweep failed:", e.message);
+  }
+}
+
 ensureData();
+sweepRecurrence();
+setInterval(sweepRecurrence, 60_000);
 server.listen(PORT, () => console.log(`Grophie's To-Do listening on :${PORT}, data in ${DATA_DIR}`));
