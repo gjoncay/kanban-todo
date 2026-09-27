@@ -109,6 +109,7 @@ function sanitize(body) {
       createdAt: Number(t.createdAt) || 0,
       notes: String(t.notes || "").slice(0, 20000),
       recur: sanitizeRecur(t.recur),
+      starred: t.starred === true,                  // highlighted so it pops on the board
       completedAt: Number(t.completedAt) || 0,       // "done" mode: when it landed in Done
       anchorAt: Number(t.anchorAt) || 0,             // "fixed" mode: last time it fired
       // manual drag-order within a column; fall back to createdAt so an

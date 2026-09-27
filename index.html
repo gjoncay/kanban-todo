@@ -584,6 +584,30 @@
 
   .card.hidden { display: none; }
 
+  /* starred: a highlighter-yellow card with a pinned star, so it pops */
+  .card.starred {
+    border: 2.5px solid var(--riso-yellow);
+    background: color-mix(in srgb, var(--riso-yellow) 16%, var(--card));
+    box-shadow: 3px 4px 0 color-mix(in srgb, var(--riso-yellow) 55%, transparent);
+  }
+  .card.starred::before {
+    content: "★";
+    position: absolute;
+    top: -11px; left: -9px;
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--ink);
+    background: var(--riso-yellow);
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    transform: rotate(-12deg);
+    pointer-events: none;
+  }
+  .icon-btn.star.on { background: var(--riso-yellow); border-color: var(--ink); color: var(--ink); }
+  .icon-btn.star:hover { background: var(--riso-yellow); color: var(--ink); }
+
   /* ---------- composer ---------- */
   .add-bar { padding: 4px clamp(18px, 5vw, 64px) 18px; display: flex; justify-content: center; }
   .add-btn {
@@ -1582,7 +1606,7 @@
   function cardEl(t) {
     const idx = COLUMNS.findIndex(c => c.id === t.column);
     const el = document.createElement("article");
-    el.className = "card" + (visible(t) ? "" : " hidden");
+    el.className = "card" + (visible(t) ? "" : " hidden") + (t.starred ? " starred" : "");
     if (t.id === justCompletedId) { el.classList.add("just-completed"); justCompletedId = null; }
     el.draggable = true;
     el.dataset.id = t.id;
@@ -1594,8 +1618,9 @@
     const due = dueInfo(t);
     const dueHint = due ? `, due ${due.label}${due.overdue ? " (overdue)" : ""}` : "";
     const recurHint = t.recur ? `, repeats ${recurLabel(t.recur)}` : "";
+    const starHint = t.starred ? "Starred: " : "";
     el.setAttribute("aria-label",
-      `${t.text} — ${t.category}${t.who ? ", " + t.who : ""}, in ${COLUMNS[idx].name}${dueHint}${recurHint}${noteHint}. Open to edit.`);
+      `${starHint}${t.text} — ${t.category}${t.who ? ", " + t.who : ""}, in ${COLUMNS[idx].name}${dueHint}${recurHint}${noteHint}. Open to edit.`);
 
     const whoBadge = WHO[t.who]
       ? `<span class="who" style="--w:${WHO[t.who]}">${t.who}</span>` : "";
@@ -1619,6 +1644,7 @@
       <div class="card-actions">
         <button class="icon-btn move-l" title="Move left"  aria-label="Move left"  ${idx === 0 ? "disabled" : ""}>&#9664;</button>
         <button class="icon-btn move-r" title="Move right" aria-label="Move right" ${idx === COLUMNS.length - 1 ? "disabled" : ""}>&#9654;</button>
+        <button class="icon-btn star${t.starred ? " on" : ""}" title="${t.starred ? "Unstar" : "Star"} (S)" aria-label="${t.starred ? "Unstar task" : "Star task"}" aria-pressed="${t.starred ? "true" : "false"}">${t.starred ? "&#9733;" : "&#9734;"}</button>
         <button class="icon-btn del" title="Delete task" aria-label="Delete task">&#10005;</button>
       </div>`;
     el.querySelector(".text").textContent = t.text;
@@ -1679,15 +1705,17 @@
     const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
     el.querySelector(".move-l").addEventListener("click", stop(() => shift(t.id, -1)));
     el.querySelector(".move-r").addEventListener("click", stop(() => shift(t.id, +1)));
+    el.querySelector(".star").addEventListener("click", stop(() => toggleStar(t.id)));
     el.querySelector(".del").addEventListener("click", stop(() => removeTask(t.id)));
 
-    // keyboard: Enter/Space opens editor, ← / → move, Delete removes
+    // keyboard: Enter/Space opens editor, ← / → move, S stars, Delete removes
     // (only when the card itself is focused — not its inner buttons)
     el.addEventListener("keydown", (e) => {
       if (e.target !== el) return;
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openEditor(t.id); }
       else if (e.key === "ArrowLeft")  { e.preventDefault(); shift(t.id, -1); }
       else if (e.key === "ArrowRight") { e.preventDefault(); shift(t.id, +1); }
+      else if (e.key === "s" || e.key === "S") { e.preventDefault(); toggleStar(t.id); }
       else if (e.key === "Delete") { e.preventDefault(); removeTask(t.id); }
     });
 
@@ -1724,6 +1752,12 @@
     if (ni < 0 || ni >= COLUMNS.length) return;
     if (COLUMNS[ni].id === "done") justCompletedId = tid;
     applyColumn(t, COLUMNS[ni].id);
+    save(); renderCards(); focusCard(tid);
+  }
+  function toggleStar(tid) {
+    const t = tasks.find(x => x.id === tid);
+    if (!t) return;
+    t.starred = !t.starred;
     save(); renderCards(); focusCard(tid);
   }
   function removeTask(tid) {
