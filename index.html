@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Riso Board — Kanban</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Grophie's To-Do</title>
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/icon.svg" />
@@ -51,6 +51,16 @@
     --gap: 18px;
     --shadow-pin: 2px 3px 0 rgba(27,26,23,.18);
     --shadow-lift: 0 14px 28px rgba(27,26,23,.28), 3px 4px 0 rgba(27,26,23,.18);
+    --print-ink: #1B1A17;  /* fixed dark ink for text on light inks (yellow) — doesn't flip in dark mode */
+
+    /* theme-aware surfaces — anything that used to hard-code the ink color as
+       rgba() lives here, so dark mode can flip it instead of vanishing */
+    --rule:        rgba(27,26,23,.3);         /* dashed separators, hint borders */
+    --col-bg:      rgba(255,255,255,.32);     /* column wells */
+    --col-bg-hot:  rgba(255,255,255,.7);      /* column under a dragged card */
+    --heading:     var(--evergreen);          /* dialog titles */
+    --recur-ink:   var(--evergreen);          /* 🔁 badge */
+    --todo-accent: #1B1A17;                   /* To Do's count/tab color */
     font-synthesis: none;
   }
 
@@ -62,7 +72,15 @@
     --ink:      #ECE8DD;
     --ink-soft: #9C988A;
     --field-bg: #2F322A;
+    --rule:        rgba(236,232,221,.2);
+    --col-bg:      rgba(255,255,255,.035);
+    --col-bg-hot:  rgba(255,255,255,.09);
+    --heading:     var(--lantern);
+    --recur-ink:   #8DBF97;
+    --todo-accent: #5C594F;
   }
+  /* assignee inks are tuned for paper; lift them a bit on the dark card */
+  :root[data-theme="dark"] .who { color: color-mix(in srgb, var(--w) 62%, #fff); }
   :root[data-theme="dark"] body::before { opacity: .18; mix-blend-mode: overlay; }
 
   * { box-sizing: border-box; }
@@ -95,7 +113,8 @@
   /* ---------- masthead ---------- */
   header.masthead {
     position: relative;
-    padding: 46px clamp(18px, 5vw, 64px) 34px;
+    /* safe-area: as a home-screen app the sign runs up under the iPhone status bar */
+    padding: calc(46px + env(safe-area-inset-top)) clamp(18px, 5vw, 64px) 34px;
     color: var(--sign-cream);
     background-color: var(--evergreen);
     background-image:
@@ -117,11 +136,51 @@
     pointer-events: none;
   }
 
-  .theme-toggle {
+  /* top-right corner of the sign */
+  .masthead-tools {
     position: absolute;
-    top: 22px; right: clamp(18px, 5vw, 64px);
+    top: calc(22px + env(safe-area-inset-top)); right: clamp(18px, 5vw, 64px);
     z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  /* a tag hanging off the bottom of the sign — only there when the board
+     can't be reached; a board that's quietly in sync says nothing */
+  .sync-pill {
+    position: absolute;
+    left: 50%;
+    bottom: -13px;
+    transform: translateX(-50%);
+    z-index: 2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: var(--sign-edge);
+    box-shadow: var(--shadow-pin);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .03em;
+    color: var(--sign-cream);
+    border: 1.5px solid var(--lantern);
+    border-radius: 40px;
+    padding: 4px 11px 4px 9px;
+    display: inline-flex; align-items: center; gap: 7px;
+    max-width: calc(100vw - 40px);
+  }
+  .sync-pill::before {
+    content: "";
+    flex: none;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--lantern);
+    animation: sync-blink 1.6s ease-in-out infinite;
+  }
+  .sync-pill[hidden] { display: none; }
+  @keyframes sync-blink { 50% { opacity: .25; } }
+
+  .theme-toggle {
     width: 34px; height: 34px;
+    flex: none;
     border-radius: 50%;
     border: 1.5px solid rgba(242,231,206,.4);
     background: rgba(0,0,0,.15);
@@ -174,6 +233,8 @@
     line-height: 1.7;
   }
   .ledger b { color: var(--lantern); font-weight: 600; }
+  .ledger .late, .ledger .late b { color: #FF9A85; }
+  .ledger [hidden] { display: none; }
 
   /* ---------- filter rail ---------- */
   .filters {
@@ -182,7 +243,7 @@
     flex-wrap: wrap;
     gap: 10px;
     padding: 18px clamp(18px, 5vw, 64px);
-    border-bottom: 1px dashed rgba(27,26,23,.3);
+    border-bottom: 1px dashed var(--rule);
   }
   .filters .rail-label {
     font-size: 11px;
@@ -215,18 +276,19 @@
   .chip:hover { transform: translateY(-2px) rotate(-1deg); }
   .chip[aria-pressed="true"] {
     background: var(--c);
-    color: #fff;
+    color: var(--on-c, #fff);   /* --on-c: dark ink on light inks like yellow */
     border-color: var(--ink);
     box-shadow: var(--shadow-pin);
   }
-  .chip[aria-pressed="true"] .dot { background: #fff; }
+  .chip[aria-pressed="true"] .dot { background: var(--on-c, #fff); }
+  .chip[hidden] { display: none; }
   .chip.clear { margin-left: auto; border-style: dotted; color: var(--ink-soft); }
   .chip.clear:hover { color: var(--ink); }
   .chip.ghost-action { border-style: dashed; color: var(--ink-soft); }
   .chip.ghost-action:hover { color: var(--ink); transform: translateY(-2px) rotate(-1deg); }
 
   /* who-filter rail sits just under the category rail */
-  .filters.who-filters { padding-top: 12px; padding-bottom: 14px; border-bottom: 1px dashed rgba(27,26,23,.3); }
+  .filters.who-filters { padding-top: 12px; padding-bottom: 14px; border-bottom: 1px dashed var(--rule); }
   .chip.who-chip { gap: 6px; }
   .chip.who-chip[aria-pressed="true"] { background: var(--c); color: #fff; }
 
@@ -285,7 +347,7 @@
   }
 
   .column {
-    background: rgba(255,255,255,.32);
+    background: var(--col-bg);
     border: 1.5px solid var(--ink);
     border-radius: var(--radius);
     min-height: 220px;
@@ -295,7 +357,7 @@
     transition: background-color .15s ease, box-shadow .15s ease;
   }
   .column.drag-over {
-    background: rgba(255,255,255,.7);
+    background: var(--col-bg-hot);
     box-shadow: inset 0 0 0 2px var(--ink);
   }
 
@@ -320,7 +382,6 @@
   .count {
     font-size: 12px;
     font-weight: 600;
-    color: var(--ink);
     background: var(--col-accent, var(--ink));
     color: #fff;
     min-width: 22px;
@@ -346,6 +407,22 @@
   .column.collapsed { min-height: 0; }
   .column.collapsed .stack { display: none; }
 
+  /* Done only shows the last couple of weeks; older wins fold away behind this */
+  .older-toggle {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    background: transparent;
+    border: 1.5px dashed var(--rule);
+    border-radius: var(--radius);
+    padding: 10px 8px;
+    cursor: pointer;
+    transition: color .12s ease, border-color .12s ease;
+  }
+  .older-toggle:hover { color: var(--ink); border-color: var(--ink); }
+  .older-toggle:focus-visible { outline: 2.5px solid var(--riso-blue); outline-offset: 2px; }
+
   .stack {
     padding: 12px;
     display: flex;
@@ -358,7 +435,7 @@
     color: var(--ink-soft);
     text-align: center;
     padding: 22px 8px;
-    border: 1.5px dashed rgba(27,26,23,.28);
+    border: 1.5px dashed var(--rule);
     border-radius: var(--radius);
   }
 
@@ -424,7 +501,7 @@
     font-weight: 600;
     letter-spacing: .14em;
     text-transform: uppercase;
-    color: #fff;
+    color: var(--on-c, #fff);
     background: var(--c);
     padding: 3px 9px;
     border-radius: 2px;
@@ -462,8 +539,8 @@
     font-weight: 600;
     letter-spacing: .02em;
     color: var(--ink-soft);
-    border: 1.4px solid rgba(27,26,23,.3);
-    background: rgba(27,26,23,.04);
+    border: 1.4px solid var(--rule);
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
     padding: 2px 9px;
     border-radius: 40px;
     white-space: nowrap;
@@ -484,9 +561,9 @@
     letter-spacing: .02em;
     /* evergreen, not a riso palette color — so it never collides visually
        with whatever hue the task's own category stamp happens to be wearing */
-    color: var(--evergreen);
-    border: 1.4px solid var(--evergreen);
-    background: color-mix(in srgb, var(--evergreen) 9%, transparent);
+    color: var(--recur-ink);
+    border: 1.4px solid var(--recur-ink);
+    background: color-mix(in srgb, var(--recur-ink) 9%, transparent);
     padding: 2px 9px;
     border-radius: 40px;
     white-space: nowrap;
@@ -598,15 +675,16 @@
     display: flex; align-items: center; justify-content: center;
     font-size: 16px;
     line-height: 1;
-    color: var(--ink);
+    color: var(--print-ink);
     background: var(--riso-yellow);
     border: 1.5px solid var(--ink);
     border-radius: 50%;
     transform: rotate(-12deg);
     pointer-events: none;
   }
-  .icon-btn.star.on { background: var(--riso-yellow); border-color: var(--ink); color: var(--ink); }
-  .icon-btn.star:hover { background: var(--riso-yellow); color: var(--ink); }
+  .icon-btn.star.on { background: var(--riso-yellow); border-color: var(--ink); color: var(--print-ink); }
+  .icon-btn.star:hover { background: var(--riso-yellow); color: var(--print-ink); }
+  .icon-btn.done-btn:hover { background: var(--riso-green); border-color: var(--riso-green); color: #fff; }
 
   /* ---------- composer ---------- */
   .add-bar { padding: 4px clamp(18px, 5vw, 64px) 18px; display: flex; justify-content: center; }
@@ -644,7 +722,7 @@
     font-optical-sizing: auto;
     font-variation-settings: "SOFT" 70; font-weight: 800;
     font-size: 22px; margin: 0 0 4px;
-    color: var(--evergreen);
+    color: var(--heading);
   }
   dialog .sub { font-size: 12px; color: var(--ink-soft); margin: 0 0 18px; }
   .field-label { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); display:block; margin: 14px 0 7px; }
@@ -688,7 +766,7 @@
   .btn-primary { background: var(--ink); color: var(--card); flex: 1; }
   .btn-ghost { background: transparent; color: var(--ink); }
   .btn-primary:hover { background: var(--riso-blue); border-color: var(--riso-blue); }
-  .btn-ghost:hover { background: rgba(27,26,23,.07); }
+  .btn-ghost:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
   .btn-ghost.danger { color: var(--riso-orange); border-color: var(--riso-orange); }
   .btn-ghost.danger:hover { background: var(--riso-orange); color: #fff; }
   .btn-ghost[hidden] { display: none; }
@@ -720,7 +798,7 @@
     gap: 10px;
     margin-top: 10px;
     padding: 10px 12px;
-    border: 1.4px dashed rgba(27,26,23,.3);
+    border: 1.4px dashed var(--rule);
     border-radius: 3px;
   }
   .recur-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; }
@@ -791,7 +869,7 @@
   .cat-row .cat-row-del:hover { background: var(--riso-red); border-color: var(--riso-red); color: #fff; }
   .cat-row .cat-row-del:disabled { opacity: .25; cursor: not-allowed; }
 
-  .cat-add { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 16px; border-top: 1px dashed rgba(27,26,23,.3); }
+  .cat-add { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 16px; border-top: 1px dashed var(--rule); }
   #cat-name {
     flex: 1 1 160px;
     font-family: "Spline Sans Mono", monospace;
@@ -863,18 +941,126 @@
   .column:nth-child(4){ animation-delay: .26s; }
   @keyframes col-in { from { opacity: 0; transform: translateY(16px); } to { opacity:1; transform:none; } }
 
+  /* ---------- phone-only: column switcher + floating add button ---------- */
+  .col-tabs, .fab { display: none; }
+  .col-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    font-family: "Spline Sans Mono", monospace;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 40px;
+    background: transparent;
+    color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .12s ease, color .12s ease;
+  }
+  .col-tab .n { font-size: 11px; opacity: .65; }
+  .col-tab[aria-selected="true"] {
+    background: var(--tab-c);
+    color: #fff;
+    box-shadow: var(--shadow-pin);
+  }
+  .col-tab[aria-selected="true"] .n { opacity: .85; }
+  .col-tab:focus-visible { outline: 2.5px solid var(--riso-blue); outline-offset: 2px; }
+  .fab {
+    position: fixed;
+    right: 18px;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    z-index: 400;
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink);
+    background: var(--ink);
+    color: var(--board);
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 0 0 4px;
+    align-items: center; justify-content: center;
+    box-shadow: var(--shadow-lift);
+    cursor: pointer;
+    transition: transform .12s ease;
+  }
+  .fab:active { transform: scale(.93); }
+  .fab:focus-visible { outline: 2.5px solid var(--riso-blue); outline-offset: 3px; }
+
   /* ---------- responsive ---------- */
   @media (max-width: 880px) {
     .board {
+      position: relative;      /* so column offsetLeft is board-relative for the tab switcher */
       grid-template-columns: none;
       grid-auto-flow: column;
       grid-auto-columns: 78%;
       overflow-x: auto;
       scroll-snap-type: x mandatory;
       padding-bottom: 14px;
+      scrollbar-width: none;
     }
+    .board::-webkit-scrollbar { display: none; }
     .column { scroll-snap-align: start; }
     .ledger { display: none; }
+
+    /* a shorter sign so the board isn't a full screen away */
+    header.masthead { padding: calc(30px + env(safe-area-inset-top)) 22px 22px; }
+    .masthead-tools { top: calc(18px + env(safe-area-inset-top)); right: 20px; }
+
+    /* each chip rail becomes one swipeable row instead of a wall of chips;
+       the fade on the right edge hints there's more to swipe to */
+    .filters {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-top: 12px;
+      padding-bottom: 12px;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+              mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .filters > * { flex: none; }
+    .filters.who-filters { padding-top: 0; }
+    .chip.clear { margin-left: 0; }
+    /* search + sort share one row: the select has its own aria-label, so the
+       visible "Sort" caption can go */
+    .toolbar { padding-top: 14px; gap: 8px; flex-wrap: nowrap; }
+    .search-wrap { flex: 1 1 0; min-width: 0; }
+    .sort-wrap .rail-label { display: none; }
+    #sort { max-width: 132px; padding-left: 10px; padding-right: 6px; }
+
+    /* the big add button gives way to a thumb-reach floating one */
+    .add-bar { display: none; }
+    .fab { display: inline-flex; }
+    main { padding-top: 0; padding-bottom: 110px; }
+
+    .col-tabs {
+      display: flex;
+      gap: 6px;
+      position: sticky;
+      top: env(safe-area-inset-top);
+      z-index: 30;
+      /* bleed out to the screen edges (main's side padding) so cards scrolling
+         underneath don't peek out at the sides */
+      margin: 0 calc(-1 * clamp(14px, 5vw, 64px)) 4px;
+      padding: 10px clamp(14px, 5vw, 64px);
+      background: var(--board);
+    }
+    /* once pinned, cover the status-bar strip above it (home-screen app) */
+    .col-tabs.stuck::before {
+      content: "";
+      position: absolute;
+      left: 0; right: 0;
+      bottom: 100%;
+      height: env(safe-area-inset-top);
+      background: var(--board);
+    }
+    .col-tabs.stuck { box-shadow: 0 10px 12px -10px rgba(0,0,0,.25); }
+
+    .toast { bottom: calc(92px + env(safe-area-inset-bottom)); max-width: calc(100vw - 28px); }
   }
   @media (max-width: 520px) {
     .board { grid-auto-columns: 86%; }
@@ -897,14 +1083,18 @@
 </head>
 <body>
   <header class="masthead">
-    <button class="theme-toggle" id="theme-toggle" type="button" title="Toggle dark mode" aria-label="Switch to dark mode">&#127769;</button>
+    <span class="sync-pill" id="sync-pill" role="status" aria-live="polite" hidden></span>
+    <div class="masthead-tools">
+      <button class="theme-toggle" id="theme-toggle" type="button" title="Toggle dark mode" aria-label="Switch to dark mode">&#127769;</button>
+    </div>
     <div class="masthead-row">
       <div class="wordmark">
         <h1>Grophie's To&#8209;Do</h1>
       </div>
       <div class="ledger">
         <div><b id="stat-open">0</b> on the list</div>
-        <div><b id="stat-done">0</b> wrapped up</div>
+        <div class="late" id="stat-late-row" hidden><b id="stat-late">0</b> overdue</div>
+        <div><b id="stat-done">0</b> wrapped up this week</div>
         <div id="stat-date"></div>
       </div>
     </div>
@@ -939,17 +1129,21 @@
   </nav>
 
   <div class="add-bar">
-    <button class="add-btn" id="open-add" type="button">+ Add New Task</button>
+    <button class="add-btn" id="open-add" type="button" title="New task (N)">+ Add New Task</button>
   </div>
 
   <main>
+    <!-- phone only: jump between the swipeable columns -->
+    <div class="col-tabs" id="col-tabs" role="tablist" aria-label="Columns"><!-- tabs injected --></div>
     <div class="board" id="board"><!-- columns injected --></div>
   </main>
+
+  <button class="fab" id="fab-add" type="button" aria-label="Add new task">+</button>
 
   <dialog id="task-dialog">
     <form method="dialog" class="dialog-inner" id="task-form">
       <h3 id="dialog-title">New task</h3>
-      <p class="sub" id="dialog-sub">It lands in <b>To Do</b> — drag it, or use the arrows, from there.</p>
+      <p class="sub" id="dialog-sub"></p>
 
       <label class="field-label" for="task-text">What needs doing</label>
       <textarea id="task-text" rows="2" placeholder="e.g. Groceries" required></textarea>
@@ -959,6 +1153,9 @@
 
       <span class="field-label">Who's on it</span>
       <div class="cat-grid" id="who-grid"><!-- who chips injected --></div>
+
+      <span class="field-label">Status</span>
+      <div class="cat-grid" id="col-grid"><!-- column chips injected --></div>
 
       <label class="field-label" for="task-due">Due date <span class="opt">— optional, leave blank for none</span></label>
       <input id="task-due" type="date" />
@@ -1066,12 +1263,17 @@
     { name: "Finance",  color: "var(--riso-teal)"   },
   ];
 
+  // `short` labels the phone's column switcher, where four full names won't fit
   const COLUMNS = [
-    { id: "todo",     name: "To Do",       accent: "var(--ink)",         empty: "Board's bare — pin something up" },
-    { id: "progress", name: "In Progress", accent: "var(--riso-blue)",   empty: "Nothing's cooking right now" },
-    { id: "review",   name: "Review",      accent: "var(--riso-purple)", empty: "Nothing waiting on a second look" },
-    { id: "done",     name: "Done",        accent: "var(--riso-green)",  empty: "Nothing wrapped up yet" },
+    { id: "todo",     name: "To Do",       short: "To Do",  accent: "var(--todo-accent)", empty: "Board's bare — pin something up" },
+    { id: "progress", name: "In Progress", short: "Doing",  accent: "var(--riso-blue)",   empty: "Nothing's cooking right now" },
+    { id: "review",   name: "Review",      short: "Review", accent: "var(--riso-purple)", empty: "Nothing waiting on a second look" },
+    { id: "done",     name: "Done",        short: "Done",   accent: "var(--riso-green)",  empty: "Nothing wrapped up yet" },
   ];
+
+  // Done keeps everything forever, but only the last couple of weeks show by
+  // default — older wins fold behind a "show older" button (search still finds them)
+  const DONE_RECENT_DAYS = 14;
 
   // who's on it — assignee tags
   const WHO = {
@@ -1106,6 +1308,7 @@
   let justCompletedId = null;      // one-shot: which card gets the "✓" flourish on its next render
   let dirty = false;               // local edits not yet confirmed saved to server
   let saveTimer = null;
+  let showOlderDone = false;       // Done column: reveal wins older than DONE_RECENT_DAYS (UI-only)
   const expandedNotes = new Set(); // task ids whose notes are expanded (UI-only, not saved)
 
   // collapsed columns — per-device UI preference, not part of the shared board
@@ -1115,7 +1318,7 @@
       const raw = localStorage.getItem(COLLAPSE_KEY);
       if (raw) return new Set(JSON.parse(raw));
     } catch (e) {}
-    return new Set(["done"]); // Done starts collapsed so it doesn't crowd out the composer
+    return new Set(); // Done only shows recent wins now, so nothing needs to start collapsed
   }
   function saveCollapsed() {
     try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsedCols])); } catch (e) {}
@@ -1155,8 +1358,26 @@
     return changed;
   }
 
+  // ---------- sync ----------
+  // Each phone keeps the whole board and PUTs the whole thing back. The server
+  // numbers every write (rev); a save says which rev it was based on. If the
+  // other phone saved in between, the server answers 409 with the current
+  // board and we fold the two together field-by-field (mergeBoards), instead
+  // of one phone silently erasing the other's change.
+  let serverRev = 0;        // the server revision our copy is based on
+  let base = null;          // snapshot of that revision — the common ancestor for merges
+  let editSeq = 0;          // bumps on every local edit, so an in-flight save knows if more landed
+  let pushing = false;
+
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  function snapshot() { return clone({ tasks, categories }); }
+
+  // the local copy doubles as an offline cache *and* an outbox: unsynced
+  // edits (dirty + their base) survive a reload while the laptop's asleep
   function cacheLocal() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ tasks, categories })); } catch (e) {}
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ tasks, categories, base, rev: serverRev, dirty }));
+    } catch (e) {}
   }
   function loadLocal() {
     try {
@@ -1164,64 +1385,150 @@
       if (raw) {
         const data = JSON.parse(raw);
         if (Array.isArray(data)) return { tasks: data, categories: null }; // legacy shape
-        return { tasks: data.tasks || [], categories: data.categories || null };
+        return {
+          tasks: data.tasks || [], categories: data.categories || null,
+          base: data.base || null, rev: Number(data.rev) || 0, dirty: !!data.dirty,
+        };
       }
     } catch (e) {}
     return { tasks: SEED.slice(), categories: null };
   }
 
-  // pull the shared household board from the server; fall back to local cache when offline
-  async function loadFromServer() {
-    try {
-      const res = await fetch(API, { cache: "no-store" });
-      if (!res.ok) throw 0;
-      const data = await res.json();
-      if (data && Array.isArray(data.tasks)) {
-        tasks = data.tasks;
-        if (Array.isArray(data.categories) && data.categories.length) categories = data.categories;
-        cacheLocal();
-        return true;
-      }
-    } catch (e) {}
-    return false;
+  async function fetchBoard(query = "") {
+    const res = await fetch(API + query, { cache: "no-store" });
+    if (!res.ok) throw new Error("load failed: " + res.status);
+    return res.json();
+  }
+
+  // take the server's board wholesale (only when nothing local is pending)
+  function adoptServer(data) {
+    tasks = clone(data.tasks);
+    if (Array.isArray(data.categories) && data.categories.length) categories = clone(data.categories);
+    serverRev = Number(data.rev) || 0;
+    base = snapshot();
+    cacheLocal();
+  }
+
+  // ---- three-way merge: base (last synced) vs ours (this phone) vs theirs (server) ----
+  // per task, per field: whatever this phone changed since base wins, the
+  // rest comes from the server — so if one phone ticks a checklist item while
+  // the other drags the card to Done, both changes survive.
+  const TASK_FIELDS = ["text", "category", "column", "who", "due", "notes", "recur",
+                       "starred", "completedAt", "anchorAt", "order", "createdAt"];
+  // loose comparison, so an unset field vs its default ("" / 0 / false) isn't a "change"
+  function fieldKey(t, k) {
+    const v = k === "order" ? (t.order ?? t.createdAt) : t[k];
+    if (k === "recur") return v ? [v.amount, v.unit, v.mode, v.day || 0].join("|") : "";
+    return v == null || v === 0 || v === false ? "" : String(v);
+  }
+  const differs = (a, b) => TASK_FIELDS.some(k => fieldKey(a, k) !== fieldKey(b, k));
+
+  function mergeBoards(baseBoard, ours, theirs) {
+    const B = new Map(((baseBoard && baseBoard.tasks) || []).map(t => [t.id, t]));
+    const O = new Map(ours.tasks.map(t => [t.id, t]));
+    const T = new Map((theirs.tasks || []).map(t => [t.id, t]));
+    const out = [];
+    for (const tid of new Set([...T.keys(), ...O.keys()])) {
+      const b = B.get(tid), o = O.get(tid), t = T.get(tid);
+      if (!b) { out.push(o || t); continue; }                     // brand new on one side
+      if (!o) { if (t && differs(t, b)) out.push(t); continue; }  // we deleted it — unless they edited it since
+      if (!t) { if (differs(o, b)) out.push(o); continue; }       // they deleted it — unless we edited it since
+      const m = { ...t };
+      for (const k of TASK_FIELDS) if (fieldKey(o, k) !== fieldKey(b, k)) m[k] = o[k];
+      out.push(m);
+    }
+    // the category list merges as a unit: ours if this phone edited it, else theirs
+    const theirCats = Array.isArray(theirs.categories) && theirs.categories.length ? theirs.categories : ours.categories;
+    const oursTouched = !baseBoard || JSON.stringify(ours.categories) !== JSON.stringify(baseBoard.categories);
+    return { tasks: out, categories: oursTouched ? ours.categories : theirCats };
+  }
+
+  // fold the server's newer board into our pending edits; we stay dirty so
+  // the merged result gets pushed on top of the new revision
+  function mergeIn(theirs) {
+    const merged = mergeBoards(base, { tasks, categories }, theirs);
+    tasks = merged.tasks;
+    categories = merged.categories;
+    serverRev = Number(theirs.rev) || 0;
+    base = clone({ tasks: theirs.tasks || [], categories: theirs.categories || categories });
+    cacheLocal();
+  }
+
+  function refresh() {
+    if (dragId) return;   // re-rendering mid-drag would yank the card out from under the pointer
+    buildFilters();
+    renderCards();
   }
 
   // each change writes the whole board: cache instantly, push to the server (debounced)
   function save() {
-    cacheLocal();
+    editSeq++;
     dirty = true;
+    cacheLocal();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(pushToServer, 250);
   }
+
   async function pushToServer() {
+    if (pushing) return;   // the running push loops until nothing's left to send
+    pushing = true;
     try {
-      const res = await fetch(API, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tasks, categories }),
-      });
-      if (res.ok) dirty = false;   // stay dirty (retry on next save) if the write failed
-    } catch (e) {}
+      for (let tries = 0; dirty && tries < 5; tries++) {
+        const seq = editSeq;
+        const sent = snapshot();
+        const res = await fetch(API, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...sent, baseRev: serverRev }),
+        });
+        if (res.status === 409) {          // the other phone got there first — merge, then go again
+          mergeIn(await res.json());
+          refresh();
+          continue;
+        }
+        if (!res.ok) throw new Error("save failed: " + res.status);
+        const out = await res.json();
+        serverRev = Number(out.rev) || 0;
+        base = sent;
+        if (editSeq === seq) dirty = false;  // otherwise more edits landed mid-flight; loop sends them
+        cacheLocal();
+      }
+      setSync(true);
+    } catch (e) {
+      setSync(false);                      // still dirty — poll() retries every few seconds
+    } finally {
+      pushing = false;
+    }
   }
 
-  // pick up the other phone's edits; never clobber an active drag, open dialog, or unsaved change
+  // pick up the other phone's edits (cheaply: the server answers "unchanged"
+  // if our rev is current). Never clobber a drag or an open dialog.
   async function poll() {
-    if (document.hidden || dirty || dragId || dialog.open || catDialog.open) return;
+    if (document.hidden) return;
+    if (dirty) { pushToServer(); return; }   // an earlier save didn't land — retry it
+    if (dragId || dialog.open || catDialog.open) return;
     try {
-      const res = await fetch(API, { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (!data || !Array.isArray(data.tasks)) return;
-      const cats = Array.isArray(data.categories) && data.categories.length ? data.categories : categories;
-      if (JSON.stringify(data.tasks) !== JSON.stringify(tasks) ||
-          JSON.stringify(cats) !== JSON.stringify(categories)) {
-        tasks = data.tasks;
-        categories = cats;
-        cacheLocal();
-        buildFilters();
-        renderCards();
-      }
-    } catch (e) {}
+      const data = await fetchBoard(`?rev=${serverRev}`);
+      setSync(true);
+      if (data.unchanged || !Array.isArray(data.tasks)) return;
+      if (dirty || dragId || dialog.open || catDialog.open) return; // started while we waited
+      adoptServer(data);
+      refresh();
+    } catch (e) {
+      setSync(false);
+    }
+  }
+
+  // a small tag on the sign, shown only when the board can't be reached
+  // (the laptop hosting it is asleep, or the phone's off the tailnet)
+  const syncPill = document.getElementById("sync-pill");
+  function setSync(online) {
+    if (online) { syncPill.hidden = true; return; }
+    syncPill.textContent = dirty ? "Offline · changes waiting to sync" : "Offline · showing last copy";
+    syncPill.title = dirty
+      ? "Can't reach the board right now. Your changes are saved on this device and will sync on their own."
+      : "Can't reach the board right now — this is the last copy this device saw.";
+    syncPill.hidden = false;
   }
 
   // deterministic small tilt per card so the layout is stable across renders
@@ -1245,9 +1552,12 @@
     if (days === 0) label = "Today";
     else if (days === 1) label = "Tomorrow";
     else if (days === -1) label = "Yesterday";
+    else if (days > 1 && days < 7) label = due.toLocaleDateString(undefined, { weekday: "long" });
     else label = due.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    // an open task that's slipped says by how much, not just the date it was due
+    const lateLabel = days < -1 ? `${label} · ${-days}d late` : label;
     const cls = days < 0 ? "overdue" : days <= 2 ? "soon" : "";
-    return { label, overdue: days < 0, soon: days >= 0 && days <= 2, cls };
+    return { label, lateLabel, overdue: days < 0, soon: days >= 0 && days <= 2, cls };
   }
 
   // ---------- recurrence ----------
@@ -1287,6 +1597,18 @@
       first.setDate(Math.min(day, daysNext));
     }
     return addCalendarMonths(first.getTime(), -amount, day);
+  }
+
+  function nextOccurrence(fromMs, recur) {
+    if (recur.unit === "months") return addCalendarMonths(fromMs, recur.amount, recur.day);
+    return fromMs + recur.amount * (recur.unit === "weeks" ? 7 : 1) * DAY_MS;
+  }
+
+  // a recurring task sitting in Done: when does it pop back into To Do?
+  function returnsOn(t) {
+    if (!t.recur || t.column !== "done") return 0;
+    if (t.recur.mode === "done") return t.completedAt ? nextOccurrence(t.completedAt, t.recur) : 0;
+    return nextOccurrence(t.anchorAt || t.createdAt || now(), t.recur);
   }
 
   function ordinal(n) {
@@ -1331,7 +1653,7 @@
     dragged.column = col;
     if (col === "done") dragged.completedAt = now();
     else if (dragged.completedAt) dragged.completedAt = 0;
-    const list = sortTasks(tasks.filter(t => t.column === col && t.id !== dragged.id));
+    const list = sortTasks(tasks.filter(t => t.column === col && t.id !== dragged.id), col);
     const idx = list.findIndex(t => t.id === target.id);
     list.splice(before ? idx : idx + 1, 0, dragged);
     list.forEach((t, i) => { t.order = i; });
@@ -1371,6 +1693,14 @@
   const searchInput = document.getElementById("search");
   const sortSelect = document.getElementById("sort");
 
+  // text that's going into innerHTML (category names are user-typed)
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  // white reads fine on every riso ink except yellow — that one gets dark ink
+  function inkOn(color) { return color === "var(--riso-yellow)" ? "var(--print-ink)" : "#fff"; }
+
   // rebuild the category filter chips (called on load and whenever categories change)
   function buildFilters() {
     // drop stale filters for categories that no longer exist
@@ -1381,11 +1711,18 @@
       chip.type = "button";
       chip.className = "chip";
       chip.style.setProperty("--c", cat.color);
+      chip.style.setProperty("--on-c", inkOn(cat.color));
       chip.setAttribute("aria-pressed", String(activeFilters.has(cat.name)));
-      chip.innerHTML = `<span class="dot"></span>${cat.name}`;
+      chip.innerHTML = `<span class="dot"></span>${esc(cat.name)}`;
       chip.addEventListener("click", () => toggleSetFilter(activeFilters, cat.name, chip));
       filtersEl.insertBefore(chip, editCatsBtn);
     }
+    updateClearBtn();
+  }
+
+  // "show all" only appears once there's something to clear
+  function updateClearBtn() {
+    clearBtn.hidden = !(activeFilters.size || activeWho.size || searchQuery);
   }
 
   // who's-on-it filter chips (assignees never change, so build once)
@@ -1432,6 +1769,9 @@
     showToast("Board exported");
   });
 
+  // the full placeholder gets clipped beside the sort menu on a phone
+  if (matchMedia("(max-width: 880px)").matches) searchInput.placeholder = "Search…";
+
   searchInput.addEventListener("input", () => {
     searchQuery = searchInput.value.trim().toLowerCase();
     applyFilters();
@@ -1443,14 +1783,14 @@
     if (activeFilters.size && !activeFilters.has(t.category)) return false;
     if (activeWho.size && !activeWho.has(t.who || "")) return false;
     if (searchQuery) {
-      const hay = (t.text + " " + (t.notes || "") + " " + (t.category || "")).toLowerCase();
+      const hay = [t.text, t.notes, t.category, t.who].join(" ").toLowerCase();
       if (!hay.includes(searchQuery)) return false;
     }
     return true;
   }
 
   // order a column's tasks per the active sort mode
-  function sortTasks(arr) {
+  function sortTasks(arr, colId) {
     const a = arr.slice();
     if (sortMode === "alpha") {
       a.sort((x, y) => x.text.localeCompare(y.text, undefined, { sensitivity: "base" }));
@@ -1467,10 +1807,66 @@
       // hand-arranged order — falls back to date added for tasks that have
       // never been dragged (e.g. anything created before this existed)
       a.sort((x, y) => (x.order ?? x.createdAt ?? 0) - (y.order ?? y.createdAt ?? 0));
+    } else if (colId === "done") {
+      // Done, default sort: latest wins on top (oldest-added-first buries them)
+      a.sort((x, y) => (y.completedAt || 0) - (x.completedAt || 0) || (y.createdAt || 0) - (x.createdAt || 0));
     } else {
       a.sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0));
     }
     return a;
+  }
+
+  function isOlderDone(t) {
+    return t.column === "done" && (!t.completedAt || now() - t.completedAt > DONE_RECENT_DAYS * DAY_MS);
+  }
+
+  // ---------- phone column switcher ----------
+  // on narrow screens the board is a sideways snap-scroll showing one column
+  // at a time; these tabs jump between columns and track the one in view
+  const colTabsEl = document.getElementById("col-tabs");
+  function buildColTabs() {
+    colTabsEl.innerHTML = "";
+    COLUMNS.forEach((col, i) => {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.className = "col-tab";
+      tab.setAttribute("role", "tab");
+      tab.dataset.col = col.id;
+      tab.style.setProperty("--tab-c", col.accent);
+      tab.innerHTML = `${col.short} <span class="n" data-tab-count="${col.id}">0</span>`;
+      tab.addEventListener("click", () => {
+        const colEl = boardEl.querySelector(`[data-col="${col.id}"]`);
+        // jumping to a column means you want to see it — open it if it was folded
+        if (collapsedCols.has(col.id)) toggleCollapse(col.id, colEl, colEl.querySelector(".col-toggle"));
+        boardEl.scrollTo({ left: colEl.offsetLeft, behavior: "smooth" });
+        setActiveTab(i);
+      });
+      colTabsEl.appendChild(tab);
+    });
+    setActiveTab(0);
+
+    let raf = 0;
+    boardEl.addEventListener("scroll", () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const cols = [...boardEl.children];
+        let best = 0;
+        cols.forEach((c, i) => {
+          if (Math.abs(c.offsetLeft - boardEl.scrollLeft) < Math.abs(cols[best].offsetLeft - boardEl.scrollLeft)) best = i;
+        });
+        setActiveTab(best);
+      });
+    }, { passive: true });
+
+    // once the tabs pin to the top, give them a backing strip over the status bar
+    const stickyTop = () => parseFloat(getComputedStyle(colTabsEl).top) || 0;
+    const onScroll = () => colTabsEl.classList.toggle("stuck",
+      colTabsEl.getBoundingClientRect().top <= stickyTop() + 0.5 && window.scrollY > 0);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+  function setActiveTab(i) {
+    colTabsEl.querySelectorAll(".col-tab").forEach((t, j) => t.setAttribute("aria-selected", String(i === j)));
   }
 
   function buildBoard() {
@@ -1512,7 +1908,14 @@
     for (const col of COLUMNS) {
       const stack = boardEl.querySelector(`[data-stack="${col.id}"]`);
       stack.innerHTML = "";
-      const items = sortTasks(tasks.filter(t => t.column === col.id));
+      let items = sortTasks(tasks.filter(t => t.column === col.id), col.id);
+
+      // Done: fold away old wins unless asked (a search always looks through everything)
+      let older = 0;
+      if (col.id === "done" && !searchQuery) {
+        older = items.filter(t => isOlderDone(t) && visible(t)).length;
+        if (!showOlderDone) items = items.filter(t => !isOlderDone(t));
+      }
       const shown = items.filter(visible);
 
       for (const t of items) stack.appendChild(cardEl(t));
@@ -1520,8 +1923,17 @@
       if (shown.length === 0) {
         const hint = document.createElement("div");
         hint.className = "empty-hint";
-        hint.textContent = items.length ? "Nothing matches the filter" : col.empty;
+        hint.textContent = items.length ? "Nothing matches the filter"
+          : older ? `Nothing in the last ${DONE_RECENT_DAYS} days` : col.empty;
         stack.appendChild(hint);
+      }
+      if (older) {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "older-toggle";
+        more.textContent = showOlderDone ? "Hide older" : `Show ${older} older`;
+        more.addEventListener("click", () => { showOlderDone = !showOlderDone; renderCards(); });
+        stack.appendChild(more);
       }
     }
     updateCounts();
@@ -1611,6 +2023,7 @@
     el.draggable = true;
     el.dataset.id = t.id;
     el.style.setProperty("--c", catColor(t.category));
+    el.style.setProperty("--on-c", inkOn(catColor(t.category)));
     el.style.setProperty("--tilt", tiltFor(t.id) + "deg");
     el.setAttribute("tabindex", "0");
     el.setAttribute("role", "button");
@@ -1622,17 +2035,21 @@
     el.setAttribute("aria-label",
       `${starHint}${t.text} — ${t.category}${t.who ? ", " + t.who : ""}, in ${COLUMNS[idx].name}${dueHint}${recurHint}${noteHint}. Open to edit.`);
 
+    const isDone = t.column === "done";
     const whoBadge = WHO[t.who]
-      ? `<span class="who" style="--w:${WHO[t.who]}">${t.who}</span>` : "";
+      ? `<span class="who" style="--w:${WHO[t.who]}">${esc(t.who)}</span>` : "";
     const dueBadge = due
-      ? `<span class="due ${t.column === "done" ? "" : due.cls}">${due.label}</span>` : "";
+      ? `<span class="due ${isDone ? "" : due.cls}">${isDone ? due.label : due.lateLabel}</span>` : "";
+    // a finished recurring task says when it'll be back, so nobody re-adds it by hand
+    const back = returnsOn(t);
+    const backLabel = back ? ` · back ${new Date(back).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : "";
     const recurBadge = t.recur
-      ? `<span class="recur-badge" title="${t.recur.mode === "fixed" ? "Repeats on a fixed schedule" : "Repeats after being marked Done"}">&#8635; ${recurLabel(t.recur)}</span>`
+      ? `<span class="recur-badge" title="${t.recur.mode === "fixed" ? "Repeats on a fixed schedule" : "Repeats after being marked Done"}">&#8635; ${recurLabel(t.recur)}${backLabel}</span>`
       : "";
 
     el.innerHTML = `
       <div class="card-top">
-        <span class="stamp">${t.category}</span>
+        <span class="stamp">${esc(t.category)}</span>
         ${whoBadge}
       </div>
       <div class="text"></div>
@@ -1644,6 +2061,7 @@
       <div class="card-actions">
         <button class="icon-btn move-l" title="Move left"  aria-label="Move left"  ${idx === 0 ? "disabled" : ""}>&#9664;</button>
         <button class="icon-btn move-r" title="Move right" aria-label="Move right" ${idx === COLUMNS.length - 1 ? "disabled" : ""}>&#9654;</button>
+        ${isDone ? "" : `<button class="icon-btn done-btn" title="Mark done (D)" aria-label="Mark done">&#10003;</button>`}
         <button class="icon-btn star${t.starred ? " on" : ""}" title="${t.starred ? "Unstar" : "Star"} (S)" aria-label="${t.starred ? "Unstar task" : "Star task"}" aria-pressed="${t.starred ? "true" : "false"}">${t.starred ? "&#9733;" : "&#9734;"}</button>
         <button class="icon-btn del" title="Delete task" aria-label="Delete task">&#10005;</button>
       </div>`;
@@ -1706,9 +2124,11 @@
     el.querySelector(".move-l").addEventListener("click", stop(() => shift(t.id, -1)));
     el.querySelector(".move-r").addEventListener("click", stop(() => shift(t.id, +1)));
     el.querySelector(".star").addEventListener("click", stop(() => toggleStar(t.id)));
+    const doneBtn = el.querySelector(".done-btn");
+    if (doneBtn) doneBtn.addEventListener("click", stop(() => moveTo(t.id, "done")));
     el.querySelector(".del").addEventListener("click", stop(() => removeTask(t.id)));
 
-    // keyboard: Enter/Space opens editor, ← / → move, S stars, Delete removes
+    // keyboard: Enter/Space opens editor, ← / → move, D marks done, S stars, Delete removes
     // (only when the card itself is focused — not its inner buttons)
     el.addEventListener("keydown", (e) => {
       if (e.target !== el) return;
@@ -1716,6 +2136,7 @@
       else if (e.key === "ArrowLeft")  { e.preventDefault(); shift(t.id, -1); }
       else if (e.key === "ArrowRight") { e.preventDefault(); shift(t.id, +1); }
       else if (e.key === "s" || e.key === "S") { e.preventDefault(); toggleStar(t.id); }
+      else if (e.key === "d" || e.key === "D") { e.preventDefault(); moveTo(t.id, "done"); }
       else if (e.key === "Delete") { e.preventDefault(); removeTask(t.id); }
     });
 
@@ -1723,18 +2144,27 @@
   }
 
   function updateCounts() {
+    // counts match what's on screen — Done's folded-away older wins don't count
+    const onScreen = (t) => visible(t) && (t.column !== "done" || showOlderDone || searchQuery || !isOlderDone(t));
     for (const col of COLUMNS) {
-      const n = tasks.filter(t => t.column === col.id && visible(t)).length;
+      const n = tasks.filter(t => t.column === col.id && onScreen(t)).length;
       boardEl.querySelector(`[data-count="${col.id}"]`).textContent = n;
+      const tabCount = colTabsEl.querySelector(`[data-tab-count="${col.id}"]`);
+      if (tabCount) tabCount.textContent = n;
     }
-    // masthead tallies honor the active category filter, too
+    // masthead tallies honor the active filters, too
     const shown = tasks.filter(visible);
-    const done = shown.filter(t => t.column === "done").length;
-    document.getElementById("stat-open").textContent = shown.length - done;
-    document.getElementById("stat-done").textContent = done;
+    const open = shown.filter(t => t.column !== "done");
+    const late = open.filter(t => { const d = dueInfo(t); return d && d.overdue; }).length;
+    const weekAgo = now() - 7 * DAY_MS;
+    document.getElementById("stat-open").textContent = open.length;
+    document.getElementById("stat-done").textContent =
+      shown.filter(t => t.column === "done" && t.completedAt > weekAgo).length;
+    document.getElementById("stat-late").textContent = late;
+    document.getElementById("stat-late-row").hidden = !late;
   }
 
-  function applyFilters() { renderCards(); }
+  function applyFilters() { updateClearBtn(); renderCards(); }
 
   // ---------- mutations ----------
   function moveTo(tid, colId) {
@@ -1781,6 +2211,7 @@
   const dialog = document.getElementById("task-dialog");
   const catGrid = document.getElementById("cat-grid");
   const whoGrid = document.getElementById("who-grid");
+  const colGrid = document.getElementById("col-grid");
   const taskText = document.getElementById("task-text");
   const taskNotes = document.getElementById("task-notes");
   const taskDue = document.getElementById("task-due");
@@ -1799,12 +2230,13 @@
   let editingId = null;                          // null = creating a new task
   let chosenCat = categories[0] && categories[0].name;
   let chosenWho = "";                            // "" = unassigned
+  let chosenCol = "todo";                        // which column the task sits in
 
-  // render a row of single-select chips from [name, color] pairs;
+  // render a row of single-select chips from [value, color, label?] triples;
   // `allowNone` adds a leading "unassigned" chip
   function buildChips(grid, pairs, onPick, allowNone, noneLabel) {
     grid.innerHTML = "";
-    const mk = (name, color) => {
+    const mk = (name, color, label) => {
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "chip";
@@ -1813,12 +2245,13 @@
       // pressed state (white text via .chip[aria-pressed] rule) has no
       // background to sit on and reads as white-on-white
       chip.style.setProperty("--c", color || "var(--ink-soft)");
-      chip.innerHTML = (color ? `<span class="dot"></span>` : "") + (name || noneLabel);
+      chip.style.setProperty("--on-c", inkOn(color));
+      chip.innerHTML = (color ? `<span class="dot"></span>` : "") + esc(label || name || noneLabel);
       chip.addEventListener("click", () => onPick(name));
       grid.appendChild(chip);
     };
     if (allowNone) mk("", null);
-    for (const [name, color] of pairs) mk(name, color);
+    for (const [name, color, label] of pairs) mk(name, color, label);
   }
 
   function syncChips(grid, chosen) {
@@ -1836,6 +2269,9 @@
     buildEditorCatChips();
     buildChips(whoGrid, Object.entries(WHO),
       (n) => { chosenWho = n; syncChips(whoGrid, n); }, true, "No one yet");
+    // status: move a task anywhere in one tap — handy on a phone, where drag-and-drop isn't
+    buildChips(colGrid, COLUMNS.map(c => [c.id, c.accent, c.name]),
+      (n) => { chosenCol = n; syncChips(colGrid, n); });
   }
 
   function openEditor(tid) {
@@ -1844,6 +2280,7 @@
     editingId = t ? t.id : null;
     chosenCat = t ? (t.category || fallbackCat) : fallbackCat;
     chosenWho = t ? (t.who || "") : "";
+    chosenCol = t ? t.column : "todo";
     taskText.value = t ? t.text : "";
     taskNotes.value = t ? (t.notes || "") : "";
     taskDue.value = t ? (t.due || "") : "";
@@ -1857,13 +2294,14 @@
     form.querySelectorAll('input[name="recur-mode"]')
       .forEach((r) => { r.checked = r.value === (recur ? recur.mode : "done"); });
     dialogTitle.textContent = t ? "Edit task" : "New task";
-    dialogSub.innerHTML = t
-      ? `In <b>${COLUMNS.find(c => c.id === t.column).name}</b> — set a due date, jot notes, or pick who's on it.`
-      : `It lands in <b>To Do</b> — drag it, or use the arrows, from there.`;
+    dialogSub.textContent = t
+      ? "Change anything below — status, who's on it, a due date, notes."
+      : "Just the first line is required; everything else is optional.";
     saveBtn.textContent = t ? "Save changes" : "Add to board";
     deleteBtn.hidden = !t;
     syncChips(catGrid, chosenCat);
     syncChips(whoGrid, chosenWho);
+    syncChips(colGrid, chosenCol);
     dialog.showModal();
     taskText.focus();
   }
@@ -1879,6 +2317,21 @@
   });
 
   document.getElementById("open-add").addEventListener("click", () => openEditor(null));
+  document.getElementById("fab-add").addEventListener("click", () => openEditor(null));
+
+
+  // keyboard: N = new task, / = search, Esc in the search box clears it
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || dialog.open || catDialog.open) return;
+    if (e.target === searchInput && e.key === "Escape") {
+      searchInput.value = ""; searchQuery = ""; applyFilters(); searchInput.blur();
+      return;
+    }
+    // typing in a field isn't a shortcut — unless that field is in a dialog that just closed
+    if (e.target.closest("input, textarea, select, [contenteditable]") && !e.target.closest("dialog:not([open])")) return;
+    if (e.key === "n" || e.key === "N") { e.preventDefault(); openEditor(null); }
+    else if (e.key === "/") { e.preventDefault(); searchInput.focus(); }
+  });
   document.getElementById("cancel-btn").addEventListener("click", () => dialog.close());
   deleteBtn.addEventListener("click", () => {
     if (editingId) removeTask(editingId);
@@ -1918,11 +2371,17 @@
       recur,
       anchorAt,
     };
-    if (editingId) {
-      const t = tasks.find(x => x.id === editingId);
-      if (t) Object.assign(t, fields);
+    let t = editingId && tasks.find(x => x.id === editingId);
+    if (t) {
+      Object.assign(t, fields);
     } else {
-      tasks.push({ id: id(), column: "todo", createdAt: now(), completedAt: 0, ...fields });
+      // new — or edited while the other phone deleted it, in which case the edit brings it back
+      t = { id: editingId || id(), column: "", createdAt: now(), completedAt: 0, ...fields };
+      tasks.push(t);
+    }
+    if (t.column !== chosenCol) {
+      if (chosenCol === "done" && t.column) justCompletedId = t.id;
+      applyColumn(t, chosenCol);
     }
     save(); renderCards();
     dialog.close();
@@ -2038,20 +2497,47 @@
   document.getElementById("cat-done").addEventListener("click", () => catDialog.close());
 
   // ---------- init ----------
+  // closing a dialog (Esc, Cancel, Save) can leave keyboard focus stranded in
+  // its now-hidden fields, swallowing the next shortcut — hand it back to the page
+  for (const d of [dialog, catDialog]) {
+    d.addEventListener("close", () => { if (d.contains(document.activeElement)) document.activeElement.blur(); });
+  }
+
   document.getElementById("stat-date").textContent =
     new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 
   buildWhoFilters();
   (async () => {
-    if (!await loadFromServer()) {
-      const local = loadLocal();
+    const local = loadLocal();
+    let remote = null;
+    try { remote = await fetchBoard(); } catch (e) {}
+    if (remote && Array.isArray(remote.tasks)) {
+      if (local.dirty && local.base) {
+        // edits made on this device while the board was unreachable (and the
+        // page got closed before they synced) — fold them in and send them up
+        tasks = local.tasks;
+        if (Array.isArray(local.categories) && local.categories.length) categories = local.categories;
+        base = local.base;
+        mergeIn(remote);
+        save();
+      } else {
+        adoptServer(remote);
+      }
+      setSync(true);
+    } else {
+      // offline: show the last copy this device saw, plus anything still waiting to sync
       tasks = local.tasks;
       if (Array.isArray(local.categories) && local.categories.length) categories = local.categories;
+      base = local.base || null;
+      serverRev = local.rev || 0;
+      dirty = !!local.dirty;
+      setSync(false);
     }
     if (migrate()) save();        // fold any legacy "Groceries" tasks into "Chores"
     chosenCat = categories[0] && categories[0].name;
     buildFilters();
     buildEditorChips();
+    buildColTabs();
     buildBoard();
     setInterval(poll, 4000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });

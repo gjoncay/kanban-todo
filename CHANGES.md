@@ -113,6 +113,50 @@ Live at **`https://todo.<your-tailnet>.ts.net`** (tailnet-only). Open it on both
 - **A small flourish on completion** — dragging or arrow-shifting a card into Done now gets
   a brief green pulse and a checkmark stamp, instead of just silently re-rendering.
 
+## Sync safety, phone layout & dark-mode fixes (Dec 2026)
+- **Two phones can't erase each other's edits anymore.** Saves used to be last-writer-wins:
+  if one phone had the editor open (polling pauses) while the other added a task, saving
+  silently deleted the other phone's task. Now every server write gets a revision number,
+  each save says which revision it started from, and a stale save gets a `409` with the
+  current board. The phone then merges **field by field** (whatever it changed wins,
+  everything else comes from the server) and re-sends. So if one of you ticks a checklist
+  item while the other drags the card to Done, both stick. Editing a task the other phone
+  just deleted brings it back rather than losing the edit.
+- **Failed saves retry on their own.** Before, if a save failed (laptop asleep), the phone
+  stopped pulling updates entirely until the next edit. Now unsynced edits are kept on the
+  device (they survive closing the app), retried every few seconds, and merged in once the
+  board is reachable.
+- **Offline tag.** When the board can't be reached, a small tag hangs off the sign:
+  "Offline · showing last copy" or "Offline · changes waiting to sync". It disappears once
+  you're back in sync.
+- **Cheaper polling.** The 4-second poll sends its revision; the server answers
+  `{unchanged: true}` instead of the whole board when nothing changed.
+- **Done stays short.** It shows the last 14 days of wins, newest first; the rest fold
+  behind **"Show N older"**. Search still finds everything. Done no longer starts collapsed.
+- **Phone layout.** The filter chips were a wall that pushed the board below the first
+  screen. Now each chip rail is one swipeable row, search and sort share a line, and the
+  sign is shorter. There's a **sticky column switcher** (To Do · Doing · Review · Done,
+  with counts) that jumps between the swipeable columns and tracks the one in view, and a
+  **floating + button** within thumb reach. The header clears the iPhone status bar when
+  the app runs from the home screen.
+- **One-tap ✓ Mark done** on every open card (or press `D`), plus a **Status** row in the
+  editor to move a task to any column directly, including creating one straight into
+  Review.
+- **Dark mode fixes.** Dialog titles, the 🔁 badge and the To Do count were near-invisible
+  (dark green or white on dark/cream). Column wells looked washed-out grey, and dashed
+  separators vanished. Those colors are now theme variables, and assignee badges are
+  lifted for contrast on the dark card.
+- **Yellow labels** (Life) now use dark text instead of white (contrast ~9:1 vs ~1.9:1).
+- **Sign tallies:** "on the list", an **"N overdue"** line when anything's late, and
+  "wrapped up **this week**" instead of an all-time count that only grows.
+- **Friendlier dates:** weekdays within the week ("Friday"), and overdue open tasks say by
+  how much ("Dec 20 · 6d late"). A finished recurring task shows when it's **back**
+  ("↻ every week · back Jan 2").
+- **Smaller things:** `N` = new task, `/` = search, `Esc` clears search; search also
+  matches who's on it; "show all" only appears when there's a filter to clear; the tab
+  title is "Grophie's To-Do"; `index.html` is served `no-cache` so a home-screen copy picks
+  up new versions; category names are HTML-escaped.
+
 ## Two things worth knowing
 - **Reachable only while the laptop is awake and on the tailnet** (lid-closed sleep =
   offline) — inherent to running on this machine.

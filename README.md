@@ -15,7 +15,11 @@ so the same board is shared across devices. Designed to run behind a private
 - **Sort** by date added, due date, or alphabetically.
 - **Optional due dates** with at-a-glance "soon" / "overdue" pills.
 - **Per-task notes** that collapse to a uniform height with a per-card expand toggle.
-- **Offline cache** via `localStorage`; devices poll every few seconds to sync.
+- **Safe two-device sync**: devices poll every few seconds; concurrent edits are merged
+  field-by-field instead of overwriting each other, and edits made offline are kept on the
+  device and synced when the server is reachable again.
+- **Phone-first layout**: swipeable columns with a sticky column switcher, a floating add
+  button, and one-tap "mark done".
 
 ## Run it
 
@@ -54,9 +58,13 @@ docker compose up -d
 
 | Method | Path          | Body                                   | Description            |
 | ------ | ------------- | -------------------------------------- | ---------------------- |
-| `GET`  | `/api/tasks`  | —                                      | Read the whole board   |
-| `PUT`  | `/api/tasks`  | `{ "tasks": [...], "categories": [...] }` | Replace the whole board |
+| `GET`  | `/api/tasks`  | —                                      | Read the whole board (includes `rev`) |
+| `GET`  | `/api/tasks?rev=N` | —                                 | `{ "unchanged": true }` if the board is still at revision `N`, else the board |
+| `PUT`  | `/api/tasks`  | `{ "tasks": [...], "categories": [...], "baseRev": N }` | Replace the whole board; `409` + current board if `baseRev` is stale |
 | `GET`  | `/healthz`    | —                                      | Health check           |
+
+Every write bumps the board's `rev`. `baseRev` is optional — a `PUT` without it is
+accepted as a plain overwrite (how older copies of the page behave).
 
 ## License
 

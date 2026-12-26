@@ -77,6 +77,16 @@ function writeTasks(obj) {
   fs.renameSync(tmp, DATA_FILE);
 }
 
+// every write bumps the board's revision number. Clients send back the rev
+// their edits were based on, so a save made from a stale copy (the other
+// phone changed something meanwhile) gets a 409 and is merged client-side
+// instead of silently wiping the other person's change.
+function revOf(data) { return Number(data && data.rev) || 0; }
+function commit(data) {
+  data.rev = revOf(data) + 1;
+  writeTasks(data);
+}
+
 // a recurring task's repeat rule — { amount, unit, mode, day? } or null for a
 // one-off task. `day` (1-31) only applies to unit "months", e.g. "the 15th".
 function sanitizeRecur(r) {
@@ -203,14 +213,20 @@ function sendJson(res, code, obj) {
 }
 
 const server = http.createServer((req, res) => {
-  const url = (req.url || "/").split("?")[0];
+  const [url, query = ""] = (req.url || "/").split("?");
 
   // ---- API ----
   if (url === "/api/tasks") {
     if (req.method === "GET") {
       const data = readTasks();
-      if (applyRecurrence(data)) writeTasks(data);
-      return sendJson(res, 200, data);
+      if (applyRecurrence(data)) commit(data);
+      // cheap polling: a client that already has this revision gets a tiny
+      // "unchanged" reply instead of the whole board every few seconds
+      const have = new URLSearchParams(query).get("rev");
+      if (have !== null && Number(have) === revOf(data)) {
+        return sendJson(res, 200, { unchanged: true, rev: revOf(data) });
+      }
+      return sendJson(res, 200, { ...data, rev: revOf(data) });
     }
     if (req.method === "PUT" || req.method === "POST") {
       let body = "";
@@ -227,8 +243,19 @@ const server = http.createServer((req, res) => {
         const clean = sanitize(parsed);
         if (!clean) return sendJson(res, 400, { error: "Expected { tasks: [...] }" });
         try {
+          const cur = readTasks();
+          // a recurring task due to flip counts as a change the client hasn't seen
+          if (applyRecurrence(cur)) commit(cur);
+          // stale base → hand back the current board for the client to merge into.
+          // (Clients that don't send baseRev — an old cached page — still get the
+          // old last-write-wins behavior rather than being locked out.)
+          if (parsed.baseRev !== undefined && Number(parsed.baseRev) !== revOf(cur)) {
+            return sendJson(res, 409, { error: "conflict", ...cur, rev: revOf(cur) });
+          }
+          if (!clean.categories && cur.categories) clean.categories = cur.categories;
+          clean.rev = revOf(cur) + 1;
           writeTasks(clean);
-          return sendJson(res, 200, { ok: true, count: clean.tasks.length });
+          return sendJson(res, 200, { ok: true, rev: clean.rev, count: clean.tasks.length });
         } catch (e) {
           console.error("Write failed:", e.message);
           return sendJson(res, 500, { error: "Could not save" });
@@ -244,7 +271,8 @@ const server = http.createServer((req, res) => {
   if ((req.method === "GET" || req.method === "HEAD") && (url === "/" || url === "/index.html")) {
     return fs.readFile(INDEX_FILE, (err, buf) => {
       if (err) { res.writeHead(500); return res.end("index.html missing"); }
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      // no-cache: always revalidate, so a home-screen copy picks up new versions
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
       res.end(req.method === "HEAD" ? undefined : buf);
     });
   }
@@ -291,7 +319,7 @@ function backupOnce(data) {
 function sweepRecurrence() {
   try {
     const data = readTasks();
-    if (applyRecurrence(data)) writeTasks(data);
+    if (applyRecurrence(data)) commit(data);
     backupOnce(data);
   } catch (e) {
     console.error("Recurrence sweep failed:", e.message);
