@@ -157,6 +157,21 @@ Live at **`https://todo.<your-tailnet>.ts.net`** (tailnet-only). Open it on both
   title is "Grophie's To-Do"; `index.html` is served `no-cache` so a home-screen copy picks
   up new versions; category names are HTML-escaped.
 
+## A proper sign for the header (Dec 2026)
+- **Painted-sign masthead.** Horizontal wood grain instead of pinstripes, a warmer
+  lantern glow behind the name, a routed frame with a gilt pinline and brass corner tacks,
+  and a fir treeline (with a faint ridge behind it) along the foot of the sign.
+- **Sign-painter lettering:** the cream script gets a stepped gilt drop shade, and its
+  descenders now sit inside the frame instead of cutting through the border.
+- **Today's date** is lettered above the name (phones too) and re-stamps itself after
+  midnight if the app is left open.
+- **Tallies on a plaque** (desktop): big amber numbers — on the list / overdue / done this
+  week — set into a recessed panel; a slimmer plaque on narrow laptops keeps it beside the
+  name instead of wrapping.
+- **Drawn sun/moon icons** for the theme toggle — the old ☀/🌙 rendered as a plain glyph
+  on one side and a color emoji on the other. On small phones the toggle no longer
+  crowds the title.
+
 ## Two things worth knowing
 - **Reachable only while the laptop is awake and on the tailnet** (lid-closed sleep =
   offline) — inherent to running on this machine.

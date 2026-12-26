@@ -111,35 +111,56 @@
   }
 
   /* ---------- masthead ---------- */
+  /* a painted inn sign: fir boards, a routed frame with a gilt pinline and
+     brass tacks, cream lettering with a sign-painter's drop shade, and a
+     treeline along its foot */
   header.masthead {
     position: relative;
+    isolation: isolate;        /* lets the frame sit under the lettering */
     /* safe-area: as a home-screen app the sign runs up under the iPhone status bar */
-    padding: calc(46px + env(safe-area-inset-top)) clamp(18px, 5vw, 64px) 34px;
+    padding: calc(30px + env(safe-area-inset-top)) clamp(30px, 5vw, 64px) 58px;   /* room for the script's descenders inside the frame */
     color: var(--sign-cream);
     background-color: var(--evergreen);
     background-image:
-      /* lantern glow, upper-left */
-      radial-gradient(130% 100% at 16% -20%, rgba(224,162,75,.22), transparent 56%),
-      /* faint vertical wood grain */
-      repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 1px, transparent 1px 7px),
-      repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 2px, transparent 2px 13px);
-    border-bottom: 5px solid var(--sign-edge);
-    box-shadow: inset 0 0 70px rgba(0,0,0,.40);
+      /* fir treeline, and a fainter ridge behind it */
+      url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='60' viewBox='0 0 520 60'%3E%3Cpath fill='%2316211A' d='M6 36L7.1 39.3L6.5 37.8L8.3 42.6L6.9 41.1L9.4 45.9L7.4 44.4L10.5 49.2L7.9 47.7L11.6 52.6L7.2 52.9L7.2 54L4.8 54L4.8 52.9L0.4 52.6L4.1 47.7L1.5 49.2L4.6 44.4L2.6 45.9L5.1 41.1L3.7 42.6L5.5 37.8L4.9 39.3ZM22.4 29.7L23.8 34.2L23 32.7L25.3 38.6L23.6 37.1L26.7 43.1L24.2 41.6L28.2 47.6L24.8 46.1L29.6 52.1L23.6 52.5L23.6 54L21.2 54L21.2 52.5L15.1 52.1L19.9 46.1L16.6 47.6L20.5 41.6L18 43.1L21.1 37.1L19.5 38.6L21.8 32.7L20.9 34.2ZM44.1 26.1L45.8 31.3L44.8 29.8L47.4 36.4L45.5 34.9L49.1 41.5L46.2 40L50.8 46.6L46.9 45.1L52.5 51.8L45.3 52.3L45.3 54L42.9 54L42.9 52.3L35.7 51.8L41.3 45.1L37.4 46.6L42 40L39.1 41.5L42.7 34.9L40.7 36.4L43.4 29.8L42.4 31.3ZM70.7 19.7L72.4 25L71.4 23.5L74.1 30.2L72.1 28.7L75.7 35.5L72.8 34L77.4 40.7L73.5 39.2L79.1 46L74.2 44.5L80.8 51.3L71.9 51.9L71.9 54L69.5 54L69.5 51.9L60.6 51.3L67.2 44.5L62.3 46L67.9 39.2L64 40.7L68.6 34L65.6 35.5L69.3 28.7L67.3 30.2L70 23.5L69 25ZM94.7 11.5L96.3 17.1L95.3 15.6L97.8 22.7L96 21.2L99.4 28.3L96.7 26.8L101 33.8L97.3 32.3L102.6 39.4L98 37.9L104.1 45L98.7 43.5L105.7 50.6L95.9 51.4L95.9 54L93.5 54L93.5 51.4L83.7 50.6L90.7 43.5L85.2 45L91.4 37.9L86.8 39.4L92 32.3L88.4 33.8L92.7 26.8L90 28.3L93.4 21.2L91.5 22.7L94 15.6L93.1 17.1ZM112.9 14.8L114.9 20.8L113.7 19.3L116.8 26.8L114.5 25.3L118.7 32.8L115.4 31.3L120.7 38.8L116.2 37.3L122.6 44.8L117 43.3L124.5 50.9L114.1 51.6L114.1 54L111.7 54L111.7 51.6L101.3 50.9L108.9 43.3L103.2 44.8L109.7 37.3L105.2 38.8L110.5 31.3L107.1 32.8L111.3 25.3L109 26.8L112.1 19.3L111 20.8ZM124.1 15.5L125.9 21.4L124.9 19.9L127.7 27.3L125.6 25.8L129.4 33.2L126.3 31.7L131.2 39.1L127.1 37.6L133 45L127.8 43.5L134.8 50.9L125.3 51.7L125.3 54L122.9 54L122.9 51.7L113.4 50.9L120.4 43.5L115.2 45L121.1 37.6L117 39.1L121.9 31.7L118.8 33.2L122.6 25.8L120.5 27.3L123.4 19.9L122.3 21.4ZM154.4 11.8L155.9 17.3L155 15.8L157.4 22.9L155.7 21.4L158.9 28.4L156.3 26.9L160.4 34L156.9 32.5L161.9 39.5L157.6 38L163.4 45.1L158.2 43.6L164.9 50.6L155.6 51.5L155.6 54L153.2 54L153.2 51.5L143.8 50.6L150.6 43.6L145.4 45.1L151.2 38L146.9 39.5L151.9 32.5L148.4 34L152.5 26.9L149.9 28.4L153.1 21.4L151.4 22.9L153.8 15.8L152.9 17.3ZM175.7 8.3L177.6 14.3L176.5 12.8L179.5 20.3L177.3 18.8L181.5 26.3L178.1 24.8L183.4 32.3L178.9 30.8L185.3 38.3L179.7 36.8L187.2 44.3L180.5 42.8L189.2 50.3L176.9 51.3L176.9 54L174.5 54L174.5 51.3L162.2 50.3L170.8 42.8L164.1 44.3L171.6 36.8L166.1 38.3L172.4 30.8L168 32.3L173.3 24.8L169.9 26.3L174.1 18.8L171.8 20.3L174.9 12.8L173.8 14.3ZM199.8 18.7L201.7 24.1L200.6 22.6L203.5 29.5L201.4 28L205.4 34.9L202.2 33.4L207.2 40.3L202.9 38.8L209.1 45.8L203.7 44.3L210.9 51.2L201 51.9L201 54L198.6 54L198.6 51.9L188.8 51.2L196 44.3L190.6 45.8L196.8 38.8L192.5 40.3L197.5 33.4L194.3 34.9L198.3 28L196.2 29.5L199.1 22.6L198 24.1ZM229.8 24.8L231.1 29.3L230.4 27.8L232.4 33.8L230.9 32.3L233.7 38.2L231.5 36.7L235 42.7L232 41.2L236.3 47.2L232.6 45.7L237.6 51.7L231 52.2L231 54L228.6 54L228.6 52.2L222 51.7L227.1 45.7L223.3 47.2L227.7 41.2L224.6 42.7L228.2 36.7L225.9 38.2L228.7 32.3L227.2 33.8L229.3 27.8L228.5 29.3ZM258.2 26L259.7 31.2L258.8 29.7L261.1 36.3L259.4 34.8L262.5 41.5L260 40L263.9 46.6L260.6 45.1L265.3 51.8L259.4 52.3L259.4 54L257 54L257 52.3L251.2 51.8L255.9 45.1L252.6 46.6L256.5 40L254 41.5L257.1 34.8L255.4 36.3L257.7 29.7L256.8 31.2ZM274.8 23.1L276.2 27.9L275.4 26.4L277.5 32.6L275.9 31.1L278.9 37.3L276.5 35.8L280.2 42.1L277.1 40.6L281.6 46.8L277.6 45.3L282.9 51.5L276 52.1L276 54L273.6 54L273.6 52.1L266.7 51.5L271.9 45.3L268 46.8L272.5 40.6L269.4 42.1L273.1 35.8L270.7 37.3L273.7 31.1L272.1 32.6L274.2 26.4L273.4 27.9ZM305.4 19.3L307.1 24.6L306.1 23.1L308.9 29.9L306.9 28.4L310.6 35.3L307.6 33.8L312.3 40.6L308.3 39.1L314 45.9L309 44.4L315.8 51.2L306.6 51.9L306.6 54L304.2 54L304.2 51.9L295.1 51.2L301.8 44.4L296.8 45.9L302.5 39.1L298.5 40.6L303.2 33.8L300.2 35.3L304 28.4L302 29.9L304.7 23.1L303.7 24.6ZM334.7 34.2L335.8 37.9L335.2 36.4L336.8 41.5L335.6 40L337.8 45.1L336 43.6L338.9 48.8L336.5 47.3L339.9 52.4L335.9 52.8L335.9 54L333.5 54L333.5 52.8L329.6 52.4L333 47.3L330.6 48.8L333.4 43.6L331.6 45.1L333.9 40L332.7 41.5L334.3 36.4L333.7 37.9ZM357.1 20.7L358.6 25.8L357.7 24.3L360.1 30.9L358.3 29.4L361.6 36L359 34.5L363.1 41.1L359.6 39.6L364.6 46.2L360.2 44.7L366.2 51.3L358.3 52L358.3 54L355.9 54L355.9 52L348 51.3L353.9 44.7L349.5 46.2L354.5 39.6L351 41.1L355.1 34.5L352.5 36L355.8 29.4L354 30.9L356.4 24.3L355.5 25.8ZM371.3 8.7L372.9 14.7L372 13.2L374.5 20.6L372.6 19.1L376 26.6L373.3 25.1L377.6 32.5L374 31L379.2 38.5L374.6 37L380.8 44.4L375.3 42.9L382.4 50.4L372.5 51.3L372.5 54L370.1 54L370.1 51.3L360.2 50.4L367.3 42.9L361.8 44.4L368 37L363.4 38.5L368.7 31L365 32.5L369.3 25.1L366.6 26.6L370 19.1L368.1 20.6L370.6 13.2L369.7 14.7ZM389.3 25.7L390.7 30L389.9 28.5L392.1 34.4L390.5 32.9L393.5 38.7L391.1 37.2L394.9 43L391.7 41.5L396.3 47.4L392.3 45.9L397.6 51.7L390.5 52.3L390.5 54L388.1 54L388.1 52.3L381 51.7L386.4 45.9L382.4 47.4L387 41.5L383.8 43L387.6 37.2L385.2 38.7L388.2 32.9L386.6 34.4L388.8 28.5L388 30ZM419.7 20.6L421.1 25.7L420.3 24.2L422.5 30.8L420.9 29.3L423.9 35.9L421.5 34.4L425.3 41.1L422.1 39.6L426.7 46.2L422.6 44.7L428.2 51.3L420.9 52L420.9 54L418.5 54L418.5 52L411.2 51.3L416.7 44.7L412.6 46.2L417.3 39.6L414 41.1L417.9 34.4L415.4 35.9L418.5 29.3L416.9 30.8L419.1 24.2L418.3 25.7ZM438.6 27.5L440 32.4L439.2 30.9L441.5 37.2L439.8 35.7L442.9 42.1L440.4 40.6L444.3 47L441 45.5L445.7 51.9L439.8 52.4L439.8 54L437.4 54L437.4 52.4L431.5 51.9L436.2 45.5L432.9 47L436.8 40.6L434.3 42.1L437.4 35.7L435.8 37.2L438 30.9L437.2 32.4ZM457.9 26L459.5 31.2L458.6 29.7L461.1 36.3L459.3 34.8L462.7 41.5L459.9 40L464.3 46.6L460.6 45.1L465.8 51.8L459.1 52.3L459.1 54L456.7 54L456.7 52.3L450 51.8L455.3 45.1L451.6 46.6L455.9 40L453.2 41.5L456.6 34.8L454.8 36.3L457.3 29.7L456.4 31.2ZM481.4 29L483 33.6L482.1 32.1L484.6 38.2L482.8 36.7L486.1 42.8L483.4 41.3L487.7 47.4L484.1 45.9L489.3 52L482.6 52.5L482.6 54L480.2 54L480.2 52.5L473.6 52L478.8 45.9L475.2 47.4L479.5 41.3L476.8 42.8L480.1 36.7L478.3 38.2L480.8 32.1L479.9 33.6ZM501.5 10.1L503.3 15.9L502.3 14.4L505.2 21.6L503 20.1L507 27.4L503.8 25.9L508.8 33.2L504.6 31.7L510.6 39L505.3 37.5L512.5 44.7L506.1 43.2L514.3 50.5L502.7 51.4L502.7 54L500.3 54L500.3 51.4L488.8 50.5L496.9 43.2L490.6 44.7L497.7 37.5L492.4 39L498.5 31.7L494.2 33.2L499.2 25.9L496 27.4L500 20.1L497.9 21.6L500.7 14.4L499.7 15.9ZM0 54H520V60H0Z'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='60' viewBox='0 0 760 60'%3E%3Cpath fill='%232C4031' d='M0 60L0.0 24.1L10.0 20.9L20.0 18.6L30.0 17.7L40.0 18.2L50.0 19.8L60.0 22.0L70.0 24.1L80.0 25.8L90.0 26.5L100.0 26.4L110.0 25.7L120.0 25.0L130.0 24.6L140.0 24.7L150.0 25.5L160.0 26.6L170.0 27.5L180.0 27.7L190.0 26.8L200.0 24.8L210.0 21.9L220.0 18.6L230.0 15.6L240.0 13.6L250.0 12.8L260.0 13.4L270.0 14.9L280.0 17.1L290.0 19.3L300.0 21.0L310.0 22.2L320.0 22.9L330.0 23.6L340.0 24.6L350.0 26.4L360.0 29.0L370.0 32.3L380.0 35.9L390.0 39.1L400.0 41.4L410.0 42.3L420.0 41.8L430.0 40.2L440.0 38.0L450.0 35.9L460.0 34.2L470.0 33.5L480.0 33.6L490.0 34.3L500.0 35.0L510.0 35.4L520.0 35.3L530.0 34.5L540.0 33.4L550.0 32.5L560.0 32.3L570.0 33.2L580.0 35.2L590.0 38.1L600.0 41.4L610.0 44.4L620.0 46.4L630.0 47.2L640.0 46.6L650.0 45.1L660.0 42.9L670.0 40.7L680.0 39.0L690.0 37.8L700.0 37.1L710.0 36.4L720.0 35.4L730.0 33.6L740.0 31.0L750.0 27.7L760.0 24.1L760 60Z'/%3E%3C/svg%3E"),
+      /* lantern glow behind the lettering */
+      radial-gradient(46% 120% at 22% 42%, rgba(224,162,75,.16), transparent 72%),
+      /* lamplight catching the top of the board */
+      linear-gradient(180deg, rgba(255,255,255,.055), transparent 40%),
+      /* long horizontal wood fibers */
+      url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='260'%3E%3Cfilter id='g' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0035 0.19' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.7 0 0 0 -0.72'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23g)' opacity='0.34'/%3E%3C/svg%3E");
+    background-repeat: repeat-x, repeat-x, no-repeat, no-repeat, repeat;
+    background-position: left bottom, left bottom, 0 0, 0 0, 0 0;
+    background-size: 520px 60px, 760px 60px, auto, auto, 700px 260px;
+    border-bottom: 6px solid var(--sign-edge);
+    box-shadow: inset 0 0 90px rgba(0,0,0,.42);
   }
-  /* routed painted border, set in from the edge like a carved sign */
+  /* routed frame, set in from the edge: a cream groove, a gilt pinline just
+     inside it, and a brass tack in each corner */
   header.masthead::after {
     content: "";
     position: absolute;
-    inset: 11px;
-    border: 2px solid rgba(242,231,206,.30);
-    border-radius: 4px;
+    inset: 12px;
+    z-index: -1;
     pointer-events: none;
+    border: 1.5px solid rgba(242,231,206,.3);
+    border-radius: 7px;
+    outline: 1px solid rgba(224,162,75,.4);
+    outline-offset: -7px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.4), inset 0 1px 0 rgba(0,0,0,.4);
+    --tack: radial-gradient(circle at 42% 38%, #FBE3B4 0 .8px, #D9A458 1.6px, #8C6129 3.4px, rgba(0,0,0,.35) 4.2px, transparent 4.8px);
+    background: var(--tack), var(--tack), var(--tack), var(--tack);
+    background-size: 11px 11px;
+    background-repeat: no-repeat;
+    background-position: left 12px top 12px, right 12px top 12px, left 12px bottom 12px, right 12px bottom 12px;
   }
 
   /* top-right corner of the sign */
   .masthead-tools {
     position: absolute;
-    top: calc(22px + env(safe-area-inset-top)); right: clamp(18px, 5vw, 64px);
+    top: calc(24px + env(safe-area-inset-top)); right: clamp(30px, 5vw, 64px);
     z-index: 1;
     display: flex;
     align-items: center;
@@ -179,18 +200,19 @@
   @keyframes sync-blink { 50% { opacity: .25; } }
 
   .theme-toggle {
-    width: 34px; height: 34px;
+    width: 36px; height: 36px;
     flex: none;
     border-radius: 50%;
-    border: 1.5px solid rgba(242,231,206,.4);
-    background: rgba(0,0,0,.15);
-    color: var(--sign-cream);
-    font-size: 15px;
+    border: 1.5px solid rgba(242,231,206,.32);
+    background: rgba(0,0,0,.24);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.06);
+    color: var(--lantern);
     cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
-    transition: background-color .12s ease, transform .12s ease;
+    transition: background-color .15s ease, border-color .15s ease, transform .2s ease;
   }
-  .theme-toggle:hover { background: rgba(224,162,75,.3); transform: rotate(-8deg); }
+  .theme-toggle svg { display: block; }
+  .theme-toggle:hover { background: rgba(224,162,75,.2); border-color: rgba(224,162,75,.6); transform: rotate(-12deg); }
   .theme-toggle:focus-visible { outline: 2.5px solid var(--lantern); outline-offset: 2px; }
 
   .masthead-row {
@@ -198,43 +220,107 @@
     align-items: flex-end;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 18px 28px;
   }
 
-  .wordmark { line-height: .86; }
+  .wordmark { line-height: .86; min-width: 0; }
 
+  /* today's date, lettered small above the name */
   .eyebrow {
-    font-family: "Spline Sans Mono", monospace;
+    display: flex;
+    align-items: center;
+    gap: 11px;
     font-size: 11px;
-    letter-spacing: .42em;
+    font-weight: 600;
+    letter-spacing: .32em;
     text-transform: uppercase;
-    color: rgba(242,231,206,.62);
-    margin: 0 0 12px 3px;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--lantern);
+    margin: 0 0 8px 5px;
+    min-height: 1.2em;
+  }
+  .eyebrow::before {
+    content: "";
+    flex: none;
+    width: 6px; height: 6px;
+    background: currentColor;
+    transform: rotate(45deg);
+  }
+  .eyebrow::after {
+    content: "";
+    flex: none;
+    width: 52px; height: 1px;
+    background: linear-gradient(90deg, currentColor, transparent);
+    opacity: .75;
   }
 
   h1 {
     font-family: "Grand Hotel", "Brush Script MT", cursive;
     font-weight: 400;
-    font-size: clamp(48px, 9.5vw, 104px);
+    font-size: clamp(50px, 9vw, 100px);
     letter-spacing: .01em;
     margin: 0;
+    white-space: nowrap;
     color: var(--sign-cream);
-    /* painted script lettering raised off the boards */
+    /* sign-painter lettering: cream face, a gilt drop shade, then a soft
+       shadow where the paint stands off the boards */
     text-shadow:
-      0 1px 0 rgba(255,255,255,.12),
-      0 2px 2px rgba(0,0,0,.45),
-      0 4px 1px rgba(0,0,0,.22);
+      1px 1px 0 #D29A4C,
+      2px 2px 0 #C68B3E,
+      3px 3px 0 #A8722F,
+      4px 4px 0 #7E5422,
+      5px 7px 9px rgba(0,0,0,.5);
   }
 
+  /* the tallies, set into a recessed plaque */
   .ledger {
-    font-size: 12px;
-    color: rgba(242,231,206,.62);
-    text-align: right;
-    line-height: 1.7;
+    display: flex;
+    margin: 46px 0 0;          /* clears the toggle above it when the row is short */
+    padding: 12px 4px 11px;
+    background: rgba(12,20,14,.42);
+    border: 1px solid rgba(242,231,206,.16);
+    border-radius: 8px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.05);
   }
-  .ledger b { color: var(--lantern); font-weight: 600; }
-  .ledger .late, .ledger .late b { color: #FF9A85; }
+  .stat {
+    display: flex;
+    flex-direction: column-reverse;   /* figure above its caption, but read caption-first */
+    align-items: center;
+    min-width: 104px;
+    padding: 0 18px;
+  }
+  .stat + .stat { border-left: 1px solid rgba(242,231,206,.14); }
+  .stat dd {
+    margin: 0;
+    font-family: "Fraunces", Georgia, serif;
+    font-variation-settings: "SOFT" 100, "opsz" 72;
+    font-weight: 600;
+    font-size: 38px;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--lantern);
+    text-shadow: 0 2px 0 rgba(0,0,0,.35);
+  }
+  .stat dt {
+    margin-top: 7px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: rgba(242,231,206,.7);
+  }
+  .stat.late dd, .stat.late dt { color: #FF9A85; }
   .ledger [hidden] { display: none; }
+  /* narrow laptops / tablets: a slimmer plaque so it stays beside the name
+     instead of dropping onto its own row */
+  @media (max-width: 1100px) {
+    .stat { min-width: 0; padding: 0 13px; }
+    .stat dd { font-size: 31px; }
+    .stat dt { font-size: 9px; letter-spacing: .12em; }
+    .masthead-row { column-gap: 20px; }
+  }
 
   /* ---------- filter rail ---------- */
   .filters {
@@ -1007,8 +1093,21 @@
     .ledger { display: none; }
 
     /* a shorter sign so the board isn't a full screen away */
-    header.masthead { padding: calc(30px + env(safe-area-inset-top)) 22px 22px; }
-    .masthead-tools { top: calc(18px + env(safe-area-inset-top)); right: 20px; }
+    header.masthead {
+      padding: calc(24px + env(safe-area-inset-top)) 26px 30px;
+      background-size: 390px 45px, 570px 45px, auto, auto, 700px 260px;
+    }
+    header.masthead::after {
+      inset: 9px;
+      outline-offset: -5px;
+      background-size: 9px 9px;
+      background-position: left 8px top 8px, right 8px top 8px, left 8px bottom 8px, right 8px bottom 8px;
+    }
+    .masthead-tools { top: calc(19px + env(safe-area-inset-top)); right: 30px; }   /* clear of the corner tack */
+    .theme-toggle { width: 34px; height: 34px; }
+    .eyebrow { font-size: 10px; letter-spacing: .26em; gap: 9px; margin: 0 0 6px 3px; }
+    .eyebrow::after { width: 30px; }
+    h1 { font-size: clamp(44px, 12.6vw, 64px); }
 
     /* each chip rail becomes one swipeable row instead of a wall of chips;
        the fade on the right edge hints there's more to swipe to */
@@ -1085,18 +1184,18 @@
   <header class="masthead">
     <span class="sync-pill" id="sync-pill" role="status" aria-live="polite" hidden></span>
     <div class="masthead-tools">
-      <button class="theme-toggle" id="theme-toggle" type="button" title="Toggle dark mode" aria-label="Switch to dark mode">&#127769;</button>
+      <button class="theme-toggle" id="theme-toggle" type="button" title="Toggle dark mode" aria-label="Switch to dark mode"></button>
     </div>
     <div class="masthead-row">
       <div class="wordmark">
+        <p class="eyebrow" id="stat-date"></p>
         <h1>Grophie's To&#8209;Do</h1>
       </div>
-      <div class="ledger">
-        <div><b id="stat-open">0</b> on the list</div>
-        <div class="late" id="stat-late-row" hidden><b id="stat-late">0</b> overdue</div>
-        <div><b id="stat-done">0</b> wrapped up this week</div>
-        <div id="stat-date"></div>
-      </div>
+      <dl class="ledger">
+        <div class="stat"><dt>on the list</dt><dd id="stat-open">0</dd></div>
+        <div class="stat late" id="stat-late-row" hidden><dt>overdue</dt><dd id="stat-late">0</dd></div>
+        <div class="stat"><dt>done this week</dt><dd id="stat-done">0</dd></div>
+      </dl>
     </div>
   </header>
 
@@ -1235,7 +1334,11 @@
     document.documentElement.setAttribute("data-theme", theme);
     const btn = document.getElementById("theme-toggle");
     if (!btn) return;
-    btn.textContent = theme === "dark" ? "☀" : "\u{1F319}"; // ☀ / 🌙
+    // drawn icons rather than ☀/🌙 characters, which render as a plain glyph
+    // on one side and a color emoji on the other
+    btn.innerHTML = theme === "dark"
+      ? '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.3" fill="currentColor" stroke="none"/><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6 7 17M17 7l1.6-1.6"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor"><path d="M20.4 14.9A8.6 8.6 0 0 1 9.1 3.6a8.6 8.6 0 1 0 11.3 11.3Z"/></svg>';
     btn.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
   }
   applyTheme();
@@ -2503,8 +2606,15 @@
     d.addEventListener("close", () => { if (d.contains(document.activeElement)) document.activeElement.blur(); });
   }
 
-  document.getElementById("stat-date").textContent =
-    new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  // the date lettered above the name; re-stamped so a home-screen app left
+  // open overnight doesn't keep showing yesterday
+  const dateEl = document.getElementById("stat-date");
+  function stampDate() {
+    dateEl.textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  }
+  stampDate();
+  setInterval(stampDate, 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) stampDate(); });
 
   buildWhoFilters();
   (async () => {
